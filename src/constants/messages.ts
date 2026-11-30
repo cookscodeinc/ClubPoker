@@ -86,7 +86,7 @@ export type MessageMap = {
   [MessageTypes.SAVE_CALENDAR_EVENTS]: { calendarData: CalendarEvents };
   [MessageTypes.SAVE_TOURNAMENTS]: { tournamentData: Tournaments };
   /* Google Calendar API messages */
-  [MessageTypes.LIST_CALENDARS]: null;
+  [MessageTypes.LIST_CALENDARS]: { interactive: boolean };
   [MessageTypes.FETCH_CALENDAR_EVENTS]: { calendar: Calendar };
   [MessageTypes.CREATE_EVENT]: { calendarData: CalendarEvents };
 };

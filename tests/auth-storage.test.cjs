@@ -48,7 +48,7 @@ function loadModule(relativePath, globals, imports = {}) {
   return exports;
 }
 
-function loadApi(getAuthToken, lastError) {
+function loadApi(getAuthToken, lastError, fetch) {
   const chrome = {
     identity: { getAuthToken },
     runtime: { lastError },
@@ -62,6 +62,7 @@ function loadApi(getAuthToken, lastError) {
   };
   return loadModule("src/api/googleCalendarApi.ts", {
     chrome,
+    fetch,
     console: { error() {} },
   });
 }
@@ -71,7 +72,21 @@ test("Chrome identity returns the access token without syncing it", async () => 
     assert.equal(options.interactive, true);
     callback("synthetic-test-token");
   });
-  assert.equal(await api.getToken(), "synthetic-test-token");
+  assert.equal(await api.getToken(true), "synthetic-test-token");
+});
+
+test("Default token retrieval never opens an authorization prompt", async () => {
+  const api = loadApi((options, callback) => {
+    assert.equal(options.interactive, false);
+    callback("cached-test-token");
+  });
+  assert.equal(await api.getToken(), "cached-test-token");
+});
+
+test("An unsupported identity API fails without invoking login", async () => {
+  const api = loadApi(undefined);
+  assert.equal(await api.getToken(), null);
+  assert.equal(await api.getToken(true), null);
 });
 
 test("Missing identity token resolves to null", async () => {
@@ -132,4 +147,144 @@ test("Cleanup failure does not block background listeners", async () => {
   await new Promise(setImmediate);
   assert.equal(calls.listeners, 1);
   assert.equal(calls.warnings, 1);
+});
+
+test("Calendar listing forwards the explicit authorization choice", async () => {
+  const requests = [];
+  const api = loadApi(
+    (options, callback) => {
+      requests.push(options.interactive);
+      callback("synthetic-test-token");
+    },
+    undefined,
+    async () => ({ ok: true, json: async () => ({ items: [] }) })
+  );
+  await api.listCalendars();
+  await api.listCalendars(true);
+  assert.deepEqual(requests, [false, true]);
+});
+
+test("Event reads and writes cannot prompt for authorization", async () => {
+  const requests = [];
+  const api = loadApi(
+    (options, callback) => {
+      requests.push(options.interactive);
+      callback(undefined);
+    },
+    undefined,
+    () => assert.fail("No network request without an access token")
+  );
+  assert.equal(await api.fetchCalendarEvents("synthetic-calendar"), null);
+  await assert.rejects(
+    api.createEvent("synthetic-calendar", {}),
+    /No OAuth token/
+  );
+  assert.deepEqual(requests, [false, false]);
+});
+
+function loadListener(file, type, api) {
+  let handler;
+  let warnings = 0;
+  const messages = { [type]: type, WARNING: "WARNING" };
+  const listener = loadModule(
+    "src/listeners/" + file,
+    {},
+    {
+      "@/api/googleCalendarApi": api,
+      "@/constants/messages": { MessageTypes: messages },
+      "@/constants/warnings": {
+        WarningCodeMap: { [type]: "synthetic-warning" },
+      },
+      "@/services/messageService": {
+        onMessage(name, callback) {
+          assert.equal(name, type);
+          handler = callback;
+        },
+        async sendMessage() {
+          warnings++;
+        },
+      },
+      "@/utils/messages/warnings": { createWarning: () => ({}) },
+    }
+  );
+  listener.default();
+  return {
+    invoke: (payload) => handler(payload),
+    warningCount: () => warnings,
+  };
+}
+
+test("Silent list failure returns a typed failure without a warning", async () => {
+  const flags = [];
+  const listener = loadListener("listCalendarsListener.ts", "LIST_CALENDARS", {
+    async listCalendars(interactive) {
+      flags.push(interactive);
+      throw Error("synthetic auth error");
+    },
+  });
+  const silent = await listener.invoke({ interactive: false });
+  const explicit = await listener.invoke({ interactive: true });
+  assert.equal(silent.success, false);
+  assert.equal(explicit.success, false);
+  assert.equal(silent.calendars.length, 0);
+  assert.equal(listener.warningCount(), 1);
+  assert.deepEqual(flags, [false, true]);
+});
+
+test("A failed calendar event read does not report success", async () => {
+  const listener = loadListener(
+    "fetchCalendarEventsListener.ts",
+    "FETCH_CALENDAR_EVENTS",
+    {
+      async fetchCalendarEvents() {
+        throw Error("synthetic network failure");
+      },
+    }
+  );
+  const response = await listener.invoke({
+    calendar: { id: "synthetic-calendar" },
+  });
+  assert.equal(response.success, false);
+  assert.equal(listener.warningCount(), 1);
+});
+
+test("Successful calendar creation reports success", async () => {
+  const event = { summary: "Synthetic tournament" };
+  const listener = loadListener("createEventListener.ts", "CREATE_EVENT", {
+    async createEvent() {
+      return event;
+    },
+  });
+  const response = await listener.invoke({
+    calendarData: {
+      calendar: { id: "synthetic-calendar" },
+      calendarEvents: [event],
+      timestamp: new Date(0),
+    },
+  });
+  assert.equal(response.success, true);
+  assert.equal(response.calendarData.calendarEvents[0], event);
+});
+
+test("Partial creation failure waits for all outstanding writes", async () => {
+  let finished = false;
+  const listener = loadListener("createEventListener.ts", "CREATE_EVENT", {
+    async createEvent(_, event) {
+      if (event.summary === "Fail") throw Error("synthetic write failure");
+      await new Promise(setImmediate);
+      finished = true;
+      return event;
+    },
+  });
+  const response = await listener.invoke({
+    calendarData: {
+      calendar: { id: "synthetic-calendar" },
+      calendarEvents: [{ summary: "Fail" }, { summary: "Succeed" }],
+      timestamp: new Date(0),
+    },
+  });
+  assert.equal(response.success, false);
+  assert.equal(response.calendarData, null);
+  assert.equal(finished, true);
+  assert.equal(listener.warningCount(), 1);
 });

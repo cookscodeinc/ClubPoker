@@ -31,21 +31,23 @@ import { createWarning } from "@/utils/messages/warnings";
 const listCalendarsListener = (): void => {
   const messageType = MessageTypes.LIST_CALENDARS;
   const warningCode = WarningCodeMap.LIST_CALENDARS;
-  onMessage(messageType, async () => {
-    const calendars = await listCalendars();
-    if (!calendars) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+  onMessage(messageType, async (payload) => {
+    try {
+      const calendars = await listCalendars(payload?.interactive === true);
+      const response: ResponseMap[typeof messageType] = {
+        success: true,
+        calendars,
+      };
+      return response;
+    } catch {
+      // A silent cache miss is normal before the user connects.
+      if (payload?.interactive === true) {
+        void sendMessage(MessageTypes.WARNING, {
+          warning: createWarning(warningCode, messageType),
+        }).catch(() => {});
+      }
+      return { success: false, calendars: [] };
     }
-
-    const resolvedCalendars = calendars;
-    // console.log("Resolved Calendars: ", resolvedCalendars);
-    const response: ResponseMap[typeof messageType] = {
-      success: true,
-      calendars: resolvedCalendars,
-    };
-    return response;
   });
 };
 

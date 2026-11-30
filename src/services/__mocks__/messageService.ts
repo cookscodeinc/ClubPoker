@@ -33,12 +33,13 @@ export const sendMessage = async (
 
     case MessageTypes.LIST_CALENDARS:
       return {
+        success: true,
         calendars: [MOCK_CALENDAR, { id: "personal", summary: "Personal" }],
       };
 
     case MessageTypes.FETCH_CALENDAR_EVENTS:
       // Return empty to simulate a clean calendar we can add to
-      return { calendarData: { calendarEvents: [] } };
+      return { success: true, calendarData: { calendarEvents: [] } };
 
     case MessageTypes.GET_CALENDAR_EVENTS:
       // These are the "Poker Tournaments" that appear in your list
