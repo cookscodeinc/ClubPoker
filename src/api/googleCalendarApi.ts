@@ -30,11 +30,12 @@ export const getRedirectUri = (): string => {
 /**
  * Retrieves a valid Google Calendar OAuth token for the extension.
  */
-export const getToken = async (): Promise<string | null> => {
+export const getToken = async (interactive = false): Promise<string | null> => {
+  if (typeof chrome.identity?.getAuthToken !== "function") return null;
   return new Promise((resolve) => {
-    chrome.identity.getAuthToken({ interactive: true }, (token) => {
+    chrome.identity.getAuthToken({ interactive }, (token) => {
       if (chrome.runtime.lastError) {
-        console.error("OAuth failed:", chrome.runtime.lastError.message);
+        if (interactive) console.error("Google Calendar authorization failed.");
         return resolve(null);
       }
 
@@ -78,8 +79,10 @@ export const createEvent = async (
 /**
  * Fetches the list of user calendars.
  */
-export const listCalendars = async (): Promise<Calendar[]> => {
-  const token = await getToken();
+export const listCalendars = async (
+  interactive = false
+): Promise<Calendar[]> => {
+  const token = await getToken(interactive);
   if (!token) throw new Error("No OAuth token available");
 
   const res = await fetch(
@@ -102,19 +105,19 @@ export const fetchCalendarEvents = async (
   if (!token) return null;
 
   const res = await fetch(
-    `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`,
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
     {
       headers: { Authorization: `Bearer ${token}` },
     }
   );
 
   if (!res.ok) {
-    console.error("Failed to fetch events:", await res.text());
+    console.error("Failed to fetch calendar events:", res.status);
     return null;
   }
 
   const data = await res.json();
-  return data.items as CalendarEvent[];
+  return data.items ?? [];
 };
 
 const googleCalendarApi = {

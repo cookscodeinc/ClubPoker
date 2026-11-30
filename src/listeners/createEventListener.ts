@@ -38,32 +38,38 @@ const createEventsListener = (): void => {
     const events = payload.calendarData.calendarEvents;
     const timestamp = payload.calendarData.timestamp;
     if (calendar) {
-      const savedEvents: CalendarEvent[] = await Promise.all(
-        events.map((event) => {
-          return createEvent(calendar.id, event);
-        })
-      );
-
-      const resolvedEvents: CalendarEvents = {
-        calendar: calendar,
-        calendarEvents: savedEvents,
-        timestamp: timestamp,
-      };
-      const response: ResponseMap[typeof messageType] = {
-        success: false,
-        calendarData: resolvedEvents,
-      };
-      return response;
-    } else {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
-      const response: ResponseMap[typeof messageType] = {
-        success: false,
-        calendarData: null,
-      };
-      return response;
+      try {
+        // Wait for every write before returning a partial failure.
+        const results = await Promise.allSettled(
+          events.map((event) => createEvent(calendar.id, event))
+        );
+        const savedEvents: CalendarEvent[] = [];
+        for (const result of results) {
+          if (result.status === "rejected") {
+            throw new Error(
+              "One or more calendar events could not be created."
+            );
+          }
+          savedEvents.push(result.value);
+        }
+        const resolvedEvents: CalendarEvents = {
+          calendar,
+          calendarEvents: savedEvents,
+          timestamp,
+        };
+        const response: ResponseMap[typeof messageType] = {
+          success: true,
+          calendarData: resolvedEvents,
+        };
+        return response;
+      } catch {
+        // A partial failure requires refreshing the calendar before retrying.
+      }
     }
+    void sendMessage(MessageTypes.WARNING, {
+      warning: createWarning(warningCode, messageType),
+    }).catch(() => {});
+    return { success: false, calendarData: null };
   });
 };
 

@@ -23,6 +23,7 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useCallback,
   ReactNode,
 } from "react";
 import { Calendar, CalendarEvent, CalendarEvents } from "@types";
@@ -36,6 +37,7 @@ interface CalendarContextValue {
   setSelectedCalendar: (calendar: Calendar | null) => void;
   calendarLoading: boolean;
   calendarError: string | null;
+  connectCalendar: () => void;
   events: CalendarEvent[];
   setEvents: (events: CalendarEvent[]) => void;
   setEventsRefresh: (refresh: boolean) => void;
@@ -63,35 +65,53 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
   const [eventsLoading, setEventLoading] = useState(false);
   const [eventsError, setEventError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const loadCalendars = async () => {
-      setCalendarLoading(true);
-      try {
-        const userSelectedCalenderResponse = await sendMessage(
-          MessageTypes.GET_CALENDAR
+  const loadCalendars = useCallback(async (interactive: boolean) => {
+    setCalendarLoading(true);
+    setCalendarError(null);
+    try {
+      const saved = await sendMessage(MessageTypes.GET_CALENDAR);
+      const response = await sendMessage(MessageTypes.LIST_CALENDARS, {
+        interactive,
+      });
+      if (!response?.success) {
+        setCalendars([]);
+        setSelectedCalendar(null);
+        setEvents([]);
+        setCalendarError(
+          interactive
+            ? "Unable to connect to Google Calendar. Try again or check browser support."
+            : "Connect to Google Calendar to view and update events."
         );
-        const userSelectedCalender = userSelectedCalenderResponse?.calendar;
-        const listCalendarsResponse = await sendMessage(
-          MessageTypes.LIST_CALENDARS
-        );
-        const cals = listCalendarsResponse.calendars;
-        setCalendars(cals);
-        if (userSelectedCalender) {
-          setSelectedCalendar(userSelectedCalender);
-        } else if (cals.length > 0) {
-          setSelectedCalendar(cals[0]);
-        }
-      } catch (err: unknown) {
-        console.error(err);
-        if (err instanceof Error) setCalendarError(err.message);
-        else setCalendarError(String(err));
-      } finally {
-        setCalendarLoading(false);
+        return;
       }
-    };
-
-    loadCalendars();
+      const cals = response.calendars;
+      setCalendars(cals);
+      setSelectedCalendar(
+        cals.find((calendar) => calendar.id === saved?.calendar?.id) ??
+          cals[0] ??
+          null
+      );
+      if (cals.length === 0) setEvents([]);
+    } catch {
+      setCalendars([]);
+      setSelectedCalendar(null);
+      setEvents([]);
+      setCalendarError(
+        "Unable to load calendars. Connect to Google Calendar and try again."
+      );
+    } finally {
+      setCalendarLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadCalendars(false);
+  }, [loadCalendars]);
+
+  const connectCalendar = () => {
+    setEventError(null);
+    void loadCalendars(true);
+  };
 
   // Fetch events whenever selected calendar changes
   useEffect(() => {
@@ -99,6 +119,8 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
 
     const loadSelectedCalendarEvents = async () => {
       setEventLoading(true);
+      setEventError(null);
+      setEvents([]);
       try {
         const googleCalendarEventsResponse = await sendMessage(
           MessageTypes.FETCH_CALENDAR_EVENTS,
@@ -106,6 +128,11 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
             calendar: selectedCalendar,
           }
         );
+        if (!googleCalendarEventsResponse?.success) {
+          throw new Error(
+            "Unable to fetch calendar events. Reconnect and try again."
+          );
+        }
         const googleCalendarEvents =
           googleCalendarEventsResponse.calendarData.calendarEvents;
         const tournamentEventsResponse = await sendMessage(
@@ -156,9 +183,15 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
           calendar: newEvents.calendar,
         });
         if (newEvents.calendarEvents.length > 0) {
-          await sendMessage(MessageTypes.CREATE_EVENT, {
+          const response = await sendMessage(MessageTypes.CREATE_EVENT, {
             calendarData: newEvents,
           });
+          if (!response?.success) {
+            setEvents([]);
+            throw new Error(
+              "Calendar update failed. Reconnect to refresh events before retrying."
+            );
+          }
         }
         setEventsRefresh(true);
       }
@@ -179,6 +212,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
         setSelectedCalendar,
         calendarLoading,
         calendarError,
+        connectCalendar,
         events,
         setEvents,
         setEventsRefresh,

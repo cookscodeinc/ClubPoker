@@ -23,6 +23,8 @@ import { useGoogleCalendar } from "@/context/GoogleCalendarContext";
 import {
   Autocomplete,
   Box,
+  Button,
+  Alert,
   CircularProgress,
   List,
   ListItem,
@@ -44,6 +46,7 @@ const GoogleCalendarUpdater: React.FC = () => {
     setSelectedCalendar,
     calendarLoading,
     calendarError,
+    connectCalendar,
     events,
     eventsLoading,
     eventsError,
@@ -52,7 +55,14 @@ const GoogleCalendarUpdater: React.FC = () => {
 
   if (calendarLoading || eventsLoading) return <CircularProgress />;
   if (calendarError || eventsError)
-    return <div style={{ color: "red" }}>{calendarError || eventsError}</div>;
+    return (
+      <Box className={styles.googleCalendarUpdator}>
+        <Alert severity="info">{calendarError || eventsError}</Alert>
+        <Button variant="contained" onClick={connectCalendar}>
+          Connect to Google Calendar
+        </Button>
+      </Box>
+    );
 
   const handleSelectChange = (
     _event: React.SyntheticEvent,

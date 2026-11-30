@@ -34,11 +34,11 @@ const fetchCalendarEventsListener = (): void => {
   const warningCode = WarningCodeMap.FETCH_CALENDAR_EVENTS;
   onMessage(messageType, async (payload) => {
     const calendar = payload.calendar;
-    const events = await fetchCalendarEvents(calendar.id);
+    const events = await fetchCalendarEvents(calendar.id).catch(() => null);
     if (!events) {
-      sendMessage(MessageTypes.WARNING, {
+      void sendMessage(MessageTypes.WARNING, {
         warning: createWarning(warningCode, messageType),
-      });
+      }).catch(() => {});
     }
 
     const resolvedEvents: CalendarEvents = {
@@ -48,7 +48,7 @@ const fetchCalendarEventsListener = (): void => {
     };
     // console.log("Resolved Events: ", resolvedEvents);
     const response: ResponseMap[typeof messageType] = {
-      success: true,
+      success: events !== null,
       calendarData: resolvedEvents,
     };
     return response;
