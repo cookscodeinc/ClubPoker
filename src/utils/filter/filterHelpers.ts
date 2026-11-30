@@ -19,7 +19,7 @@
  */
 
 import { WptFilterMap } from "@/constants/filters";
-import { FiltersState, Tournament, Tournaments } from "@types";
+import type { FiltersState, Tournament, Tournaments } from "@types";
 
 /*
  * Builds the default FiltersState for the very first run.

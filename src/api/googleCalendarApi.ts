@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { Calendar, CalendarEvent } from "@types";
+import type { Calendar, CalendarEvent } from "@types";
 
 /**
  * Returns the full redirect URI based on extension ID + "oauth2" path.

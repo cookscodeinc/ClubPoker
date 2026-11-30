@@ -19,7 +19,7 @@
  */
 
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 
 import { onMessage } from "@/services/messageService";
 

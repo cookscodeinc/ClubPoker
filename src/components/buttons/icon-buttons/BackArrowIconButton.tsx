@@ -19,7 +19,13 @@
  */
 
 import React from "react";
-import { Box, IconButton, SxProps, Theme, Tooltip } from "@mui/material";
+import {
+  Box,
+  IconButton,
+  type SxProps,
+  type Theme,
+  Tooltip,
+} from "@mui/material";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 
 type BackArrowIconButtonProps = {

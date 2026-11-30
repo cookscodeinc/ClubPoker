@@ -30,7 +30,7 @@ import {
   Box,
   Toolbar,
 } from "@mui/material";
-import { AppSettings, Club } from "@types";
+import type { AppSettings, Club } from "@types";
 
 import {
   boolToTheme,

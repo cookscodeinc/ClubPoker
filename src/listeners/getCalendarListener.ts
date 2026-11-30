@@ -20,10 +20,10 @@
 
 import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 import { onMessage } from "@/services/messageService";
 import { getSyncStorageItem } from "@/services/storageService";
-import { Calendar } from "@types";
+import type { Calendar } from "@types";
 
 /*
  * Returns Calendar object from chrome.sync storage.

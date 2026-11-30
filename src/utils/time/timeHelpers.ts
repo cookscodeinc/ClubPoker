@@ -20,7 +20,7 @@
 
 import { parse, parseISO } from "date-fns";
 import { fromZonedTime, toZonedTime, format } from "date-fns-tz";
-import { Timezone, Tournaments } from "@types";
+import type { Timezone, Tournaments } from "@types";
 import { DateTime } from "luxon";
 
 /*

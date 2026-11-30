@@ -25,7 +25,7 @@ import {
   DomTournamentGrid,
 } from "@/constants/tournaments";
 import { sendMessage } from "@/services/messageService";
-import { Timezone, Tournament, Tournaments } from "@types";
+import type { Timezone, Tournament, Tournaments } from "@types";
 import { getSelectorModeFromDom } from "@/utils/scrapers/getTournamentData";
 import getViewMode from "@/utils/scrapers/getViewMode";
 import {
@@ -43,7 +43,7 @@ const rowModifier = (rows: Element[], tournaments: Tournament[]): void => {
     const tournament = tournaments.find(
       (t) => t.id === cols[5]?.textContent?.trim()
     );
-    if (tournament) {
+    if (tournament && cols[1]) {
       cols[1].textContent = formatTournamentTime(tournament.start); // update start time
     }
   });
@@ -58,7 +58,7 @@ const colModifier = (cols: Element[], tournaments: Tournament[]): void => {
     const tournament = tournaments.find(
       (t) => t.id === row[4]?.textContent?.trim()
     );
-    if (tournament) {
+    if (tournament && row[0]) {
       row[0].textContent = formatTournamentTime(tournament.start); // update start time
     }
   });

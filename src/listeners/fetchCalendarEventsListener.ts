@@ -20,10 +20,10 @@
 
 import { fetchCalendarEvents } from "@/api/googleCalendarApi";
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { onMessage, sendMessage } from "@/services/messageService";
-import { CalendarEvents } from "@types";
+import type { CalendarEvents } from "@types";
 import { createWarning } from "@/utils/messages/warnings";
 
 /*
