@@ -28,6 +28,7 @@ import React, {
 import type { ReactNode } from "react";
 import type { Calendar, CalendarEvent, CalendarEvents } from "@types";
 import { sendMessage } from "@/services/messageService";
+import { LOCAL_STORAGE_KEYS } from "@/config/chrome";
 import { MessageTypes } from "@/constants/messages";
 import { normalizeDateTime } from "@/utils/time/timeHelpers";
 
@@ -62,7 +63,9 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
 
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [eventsRefresh, setEventsRefresh] = useState(false);
+  const [cacheRevision, setCacheRevision] = useState(0);
   const [eventsLoading, setEventLoading] = useState(false);
+  const [eventsWriting, setEventsWriting] = useState(false);
   const [eventsError, setEventError] = useState<string | null>(null);
 
   const loadCalendars = useCallback(async (interactive: boolean) => {
@@ -113,9 +116,24 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
     void loadCalendars(true);
   };
 
-  // Fetch events whenever selected calendar changes
   useEffect(() => {
-    if (!selectedCalendar) return;
+    if (typeof chrome === "undefined" || !chrome.storage?.onChanged) return;
+    const onChanged = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      area: string
+    ) => {
+      if (area === "local" && changes[LOCAL_STORAGE_KEYS.calendarEvents]) {
+        setCacheRevision((revision) => revision + 1);
+      }
+    };
+    chrome.storage.onChanged.addListener(onChanged);
+    return () => chrome.storage.onChanged.removeListener(onChanged);
+  }, []);
+
+  // Fetch events whenever selected calendar or tournament cache changes
+  useEffect(() => {
+    if (!selectedCalendar || eventsWriting) return;
+    let cancelled = false;
 
     const loadSelectedCalendarEvents = async () => {
       setEventLoading(true);
@@ -139,7 +157,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
           MessageTypes.GET_CALENDAR_EVENTS
         );
         const tournamentEvents =
-          tournamentEventsResponse.calendarData?.calendarEvents ?? [];
+          tournamentEventsResponse?.calendarData?.calendarEvents ?? [];
 
         // Create a stable key for duplicate detection
         const eventKey = (e: CalendarEvent): string =>
@@ -153,22 +171,28 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
         const newTournamentEvents = tournamentEvents.filter(
           (t) => !existingKeys.has(eventKey(t))
         );
-        setEvents([...newTournamentEvents]);
+        if (!cancelled) setEvents([...newTournamentEvents]);
       } catch (err: unknown) {
+        if (cancelled) return;
         console.error(err);
         if (err instanceof Error) setEventError(err.message);
         else setEventError(String(err));
       } finally {
-        setEventLoading(false);
-        setEventsRefresh(false);
+        if (!cancelled) {
+          setEventLoading(false);
+          setEventsRefresh(false);
+        }
       }
     };
 
-    loadSelectedCalendarEvents();
-  }, [selectedCalendar, eventsRefresh]);
+    void loadSelectedCalendarEvents();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCalendar, eventsRefresh, cacheRevision, eventsWriting]);
 
   const handleCreateEvents = async () => {
-    if (!selectedCalendar) return;
+    if (!selectedCalendar || eventsWriting || eventsLoading) return;
 
     const newEvents: CalendarEvents = {
       calendar: selectedCalendar,
@@ -177,7 +201,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
     };
 
     try {
-      setEventLoading(true);
+      setEventsWriting(true);
       if (newEvents?.calendar) {
         await sendMessage(MessageTypes.SAVE_CALENDAR, {
           calendar: newEvents.calendar,
@@ -200,7 +224,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
       if (err instanceof Error) setEventError(err.message);
       else setEventError(String(err));
     } finally {
-      setEventLoading(false);
+      setEventsWriting(false);
     }
   };
 
@@ -216,7 +240,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
         events,
         setEvents,
         setEventsRefresh,
-        eventsLoading,
+        eventsLoading: eventsLoading || eventsWriting,
         eventsError,
         handleCreateEvents,
       }}

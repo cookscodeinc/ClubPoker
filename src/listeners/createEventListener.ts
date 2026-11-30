@@ -22,9 +22,9 @@ import { createEvent } from "@/api/googleCalendarApi";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import type { CalendarEvent, CalendarEvents } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Creates Google Calendar Event using the Google Calendar API
@@ -66,9 +66,7 @@ const createEventsListener = (): void => {
         // A partial failure requires refreshing the calendar before retrying.
       }
     }
-    void sendMessage(MessageTypes.WARNING, {
-      warning: createWarning(warningCode, messageType),
-    }).catch(() => {});
+    reportWarning(warningCode, messageType);
     return { success: false, calendarData: null };
   });
 };

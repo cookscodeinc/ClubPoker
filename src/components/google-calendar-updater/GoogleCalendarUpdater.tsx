@@ -108,6 +108,12 @@ const GoogleCalendarUpdater: React.FC = () => {
         </Typography>
         <CalendarBadge events={events} />
       </Toolbar>
+      {events.length === 0 && (
+        <Alert severity="info">
+          No new matching tournaments. Open the ClubWPT tournament lobby and
+          check your filters, or select a calendar without existing events.
+        </Alert>
+      )}
       <List className={styles.events}>
         {events.map((ev, index) => (
           <ListItem
@@ -124,7 +130,7 @@ const GoogleCalendarUpdater: React.FC = () => {
               secondary={
                 <>
                   {ev.start?.dateTime
-                    ? formatCalendarTime(ev.start.dateTime)
+                    ? formatCalendarTime(ev.start.dateTime, ev.start.timeZone)
                     : formatCalendarTime(ev.start?.date)}
                   <br />
                   {ev.description}

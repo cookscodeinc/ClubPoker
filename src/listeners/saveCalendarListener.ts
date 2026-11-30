@@ -22,9 +22,9 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { setSyncStorageItem } from "@/services/storageService";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Saves Calendar object to chrome.sync storage.
@@ -37,9 +37,7 @@ const saveCalendarListener = (): void => {
     const newCalendar = payload.calendar;
 
     if (!newCalendar) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
       const failResponse: ResponseMap[typeof messageType] = {
         success: false,
       };

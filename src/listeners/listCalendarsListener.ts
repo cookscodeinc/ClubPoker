@@ -22,8 +22,8 @@ import { listCalendars } from "@/api/googleCalendarApi";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
-import { createWarning } from "@/utils/messages/warnings";
+import { onMessage } from "@/services/messageService";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns Calendars List object from  Google Calendar API
@@ -42,9 +42,7 @@ const listCalendarsListener = (): void => {
     } catch {
       // A silent cache miss is normal before the user connects.
       if (payload?.interactive === true) {
-        void sendMessage(MessageTypes.WARNING, {
-          warning: createWarning(warningCode, messageType),
-        }).catch(() => {});
+        reportWarning(warningCode, messageType);
       }
       return { success: false, calendars: [] };
     }

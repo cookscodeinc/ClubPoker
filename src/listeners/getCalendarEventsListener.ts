@@ -22,10 +22,10 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { getLocalStorageItem } from "@/services/storageService";
 import type { CalendarEvents } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns filtered CalendarEvents object from chrome.local storage.
@@ -37,9 +37,7 @@ const getCalendarEventsListener = (): void => {
   onMessage(messageType, async () => {
     const events = await getLocalStorageItem<CalendarEvents>(storageKey);
     if (!events) {
-      await sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
     }
 
     const response: ResponseMap[typeof messageType] = {
