@@ -23,10 +23,10 @@ import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { DEFAULT_TIMEZONE } from "@/constants/timezone";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { getSyncStorageItem } from "@/services/storageService";
 import type { Timezone } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns Timezone object from chrome.sync storage or
@@ -39,9 +39,7 @@ const getTimezoneListener = (): void => {
   onMessage(messageType, async () => {
     const timezone = await getSyncStorageItem<Timezone>(storageKey);
     if (!timezone) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
     }
     const resolvedTimezone = timezone ?? DEFAULT_TIMEZONE;
     // console.log("Get Timezone: ", resolvedTimezone);

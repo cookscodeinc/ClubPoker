@@ -25,8 +25,36 @@ import {
   DomViewMode,
 } from "@/constants/tournaments";
 import type { Timezone, Tournament, Tournaments } from "@types";
-import { toUtcIso } from "@/utils/time/timeHelpers";
+import { formatTournamentTime, toUtcIso } from "@/utils/time/timeHelpers";
 import getViewMode from "@/utils/scrapers/getViewMode";
+
+// Preserve the UTC instant when our own DOM updates trigger the observer.
+const renderedTimes = new WeakMap<
+  Element,
+  { id: string; text: string; start: string }
+>();
+
+export const readTournamentStart = (
+  cell: Element | undefined,
+  id: string,
+  sourceTimeZone: Timezone
+): string => {
+  if (!cell) return "";
+  const text = cell.textContent?.trim() ?? "";
+  const previous = renderedTimes.get(cell);
+  if (previous?.id === id && previous.text === text) return previous.start;
+  return toUtcIso(sourceTimeZone, text);
+};
+
+export const renderTournamentStart = (
+  cell: Element,
+  tournament: Tournament,
+  timezone: Timezone
+): void => {
+  const text = formatTournamentTime(tournament.start, timezone.value);
+  renderedTimes.set(cell, { id: tournament.id, text, start: tournament.start });
+  if (cell.textContent !== text) cell.textContent = text;
+};
 
 /*
  * Exports tournament data when in lobby.clubwpt.com is in row mode.
@@ -38,7 +66,11 @@ const rowExport = (sourceTimeZone: Timezone, rows: Element[]): Tournament[] => {
       if (cols.length < 8) return null; // skip invalid cols
 
       return {
-        start: toUtcIso(sourceTimeZone, cols[1]?.textContent?.trim()),
+        start: readTournamentStart(
+          cols[1],
+          cols[5]?.textContent?.trim() || "",
+          sourceTimeZone
+        ),
         game: cols[2]?.textContent?.trim() || "",
         buyin: cols[3]?.textContent?.trim() || "",
         name: cols[4]?.textContent?.trim() || "",
@@ -60,7 +92,11 @@ const colExport = (sourceTimeZone: Timezone, cols: Element[]): Tournament[] => {
       if (row.length < 7) return null; // skip invalid rows
 
       return {
-        start: toUtcIso(sourceTimeZone, row[0]?.textContent?.trim()),
+        start: readTournamentStart(
+          row[0],
+          row[4]?.textContent?.trim() || "",
+          sourceTimeZone
+        ),
         game: row[1]?.textContent?.trim() || "",
         buyin: row[2]?.textContent?.trim() || "",
         name: row[3]?.textContent?.trim() || "",

@@ -23,8 +23,7 @@ import { registerContentListeners } from "@/listeners";
 import { sendMessage } from "@/services/messageService";
 import { MessageTypes } from "@/constants/messages";
 import { clubwptDomUpdater } from "@/content/dom/TournamentDataUpdater";
-import { tournamentsToCalendarEvents } from "@/services/googleCalendarService";
-import { applyTournamentFilters } from "@/utils/filter/filterHelpers";
+import { refreshTournamentEvents } from "@/services/tournamentCalendarService";
 
 export default defineContentScript({
   // This replaces your old manifest.json content_scripts entry
@@ -32,42 +31,15 @@ export default defineContentScript({
 
   main() {
     console.log("lobby.clubwpt.com Content Script Started:");
-    (async () => {
-      try {
-        await sendMessage(MessageTypes.PAGE_RELOADED);
-      } catch (err) {
-        console.warn("PAGE_RELOADED message failed:", err);
-      }
-    })();
-
-    observeTournamentData(async (data) => {
-      const saved = await sendMessage(MessageTypes.GET_TOURNAMENTS);
-      const tournaments = saved.tournamentData;
-
-      if (!tournaments) {
-        await sendMessage(MessageTypes.SAVE_TOURNAMENTS, {
-          tournamentData: data,
-        });
-      }
-
-      const adjusted = await clubwptDomUpdater(data);
-
-      if (adjusted) {
-        const getFiltersResponse = await sendMessage(MessageTypes.GET_FILTERS);
-        const filtersState = getFiltersResponse.filters;
-
-        // TODO: Reverse order of filtered tournaments for display purposes
-        const filteredTournaments = applyTournamentFilters(
-          adjusted,
-          filtersState
-        );
-
-        const calendarEvents = tournamentsToCalendarEvents(filteredTournaments);
-
-        await sendMessage(MessageTypes.SAVE_CALENDAR_EVENTS, {
-          calendarData: calendarEvents,
-        });
-      }
+    const initialize = async () => {
+      await sendMessage(MessageTypes.PAGE_RELOADED);
+      observeTournamentData(async (data) => {
+        const adjusted = await clubwptDomUpdater(data);
+        await refreshTournamentEvents(adjusted);
+      });
+    };
+    void initialize().catch(() => {
+      console.warn("Unable to initialize tournament data.");
     });
 
     registerContentListeners();

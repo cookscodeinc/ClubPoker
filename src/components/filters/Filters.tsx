@@ -27,19 +27,15 @@ import styles from "./Filters.module.scss";
 import { sendMessage } from "@/services/messageService";
 import { MessageTypes } from "@/constants/messages";
 import SaveButton from "@/components/buttons/SaveButton";
-import { useGoogleCalendar } from "@/context/GoogleCalendarContext";
 
 const Filters: React.FC = () => {
-  const { setEventsRefresh } = useGoogleCalendar();
-
   const [filterState, setFilterState] = useState<FiltersState>({});
 
   useEffect(() => {
     const loadFilters = async () => {
       try {
-        sendMessage(MessageTypes.GET_FILTERS).then((saved) => {
-          setFilterState(saved.filters);
-        });
+        const saved = await sendMessage(MessageTypes.GET_FILTERS);
+        setFilterState(saved.filters);
       } catch (err) {
         console.error("Error loading filter state:", err);
       }
@@ -65,8 +61,14 @@ const Filters: React.FC = () => {
   };
 
   const handleClick = async () => {
-    sendMessage(MessageTypes.SAVE_FILTERS, { filters: filterState });
-    setEventsRefresh(true);
+    try {
+      const saved = await sendMessage(MessageTypes.SAVE_FILTERS, {
+        filters: filterState,
+      });
+      if (!saved.success) throw new Error("Unable to save filters");
+    } catch {
+      console.warn("Unable to save tournament filters.");
+    }
   };
 
   return (

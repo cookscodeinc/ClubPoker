@@ -22,9 +22,9 @@ import { fetchCalendarEvents } from "@/api/googleCalendarApi";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import type { CalendarEvents } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns CalendarEvents object from Google Calendar API
@@ -36,9 +36,7 @@ const fetchCalendarEventsListener = (): void => {
     const calendar = payload.calendar;
     const events = await fetchCalendarEvents(calendar.id).catch(() => null);
     if (!events) {
-      void sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      }).catch(() => {});
+      reportWarning(warningCode, messageType);
     }
 
     const resolvedEvents: CalendarEvents = {

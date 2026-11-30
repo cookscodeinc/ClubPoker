@@ -26,25 +26,31 @@ import {
 } from "@/constants/tournaments";
 import { sendMessage } from "@/services/messageService";
 import type { Timezone, Tournament, Tournaments } from "@types";
-import { getSelectorModeFromDom } from "@/utils/scrapers/getTournamentData";
+import {
+  getSelectorModeFromDom,
+  renderTournamentStart,
+} from "@/utils/scrapers/getTournamentData";
 import getViewMode from "@/utils/scrapers/getViewMode";
 import {
   convertFromTzAbbrToUser,
   convertTournamentTimes,
-  formatTournamentTime,
 } from "@/utils/time/timeHelpers";
 
 /*
  * Updates rows/cols when lobby.clubwpt.com is in row mode
  */
-const rowModifier = (rows: Element[], tournaments: Tournament[]): void => {
+const rowModifier = (
+  rows: Element[],
+  tournaments: Tournament[],
+  timezone: Timezone
+): void => {
   rows.forEach((row) => {
     const cols = Array.from(row.querySelectorAll(DomRowItem));
     const tournament = tournaments.find(
       (t) => t.id === cols[5]?.textContent?.trim()
     );
     if (tournament && cols[1]) {
-      cols[1].textContent = formatTournamentTime(tournament.start); // update start time
+      renderTournamentStart(cols[1], tournament, timezone);
     }
   });
 };
@@ -52,14 +58,18 @@ const rowModifier = (rows: Element[], tournaments: Tournament[]): void => {
 /*
  * Updates cols/rows when lobby.clubwpt.com is in col mode
  */
-const colModifier = (cols: Element[], tournaments: Tournament[]): void => {
+const colModifier = (
+  cols: Element[],
+  tournaments: Tournament[],
+  timezone: Timezone
+): void => {
   cols.forEach((col) => {
     const row = Array.from(col.querySelectorAll(DomColItem));
     const tournament = tournaments.find(
       (t) => t.id === row[4]?.textContent?.trim()
     );
     if (tournament && row[0]) {
-      row[0].textContent = formatTournamentTime(tournament.start); // update start time
+      renderTournamentStart(row[0], tournament, timezone);
     }
   });
 };
@@ -74,9 +84,9 @@ const updateTournamentStartTimes = (tournamentData: Tournaments): void => {
   if (!container) return;
   const elements = Array.from(container.querySelectorAll(selector));
   if (viewMode.isRow) {
-    rowModifier(elements, tournamentData.tournaments);
+    rowModifier(elements, tournamentData.tournaments, tournamentData.timeZone);
   } else {
-    colModifier(elements, tournamentData.tournaments);
+    colModifier(elements, tournamentData.tournaments, tournamentData.timeZone);
   }
 };
 
@@ -106,29 +116,19 @@ const _updateOfficialTime = (timezone: Timezone): void => {
  */
 export const clubwptDomUpdater = async (
   tournamentData: Tournaments
-): Promise<Tournaments | undefined> => {
+): Promise<Tournaments> => {
   const saved = await sendMessage(MessageTypes.GET_TIMEZONE);
   const timezone = saved.timezone;
   if (!timezone) {
-    console.warn("No stored timezone collected yet — skipping updates");
-    return;
+    return tournamentData;
   }
 
-  // TODO: Also handle updates even if timezone doesn't change.
-  if (tournamentData.timeZone != timezone) {
-    // Adjust start times for the new timezone
-    const adjusted = convertTournamentTimes(tournamentData, timezone);
+  const adjusted =
+    tournamentData.timeZone.value === timezone.value
+      ? tournamentData
+      : convertTournamentTimes(tournamentData, timezone);
 
-    // Update local storage Timezone and UTC ISO times with save.
-    await sendMessage(MessageTypes.SAVE_TOURNAMENTS, {
-      tournamentData: adjusted,
-    });
-    // Update the DOM with new times
-    updateTournamentStartTimes(adjusted);
-
-    return adjusted;
-  }
-
-  // Nothing changed, return undefined.
-  return;
+  // Keep the data path independent of whether conversion is necessary.
+  updateTournamentStartTimes(adjusted);
+  return adjusted;
 };

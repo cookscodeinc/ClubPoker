@@ -22,10 +22,10 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { getLocalStorageItem } from "@/services/storageService";
 import type { Tournaments } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns a Tournaments object from chrome local storage.
@@ -38,9 +38,7 @@ const getTournamentsListener = (): void => {
     const tournaments = await getLocalStorageItem<Tournaments>(storageKey);
 
     if (!tournaments) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
     }
 
     const response: ResponseMap[typeof messageType] = {

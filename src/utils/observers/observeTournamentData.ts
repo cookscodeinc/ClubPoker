@@ -18,12 +18,10 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { LOCAL_STORAGE_KEYS } from "@/config/chrome";
 import { MessageTypes } from "@/constants/messages";
 import { DEFAULT_TIMEZONE } from "@/constants/timezone";
 import { DomToggleView, DomTournamentGrid } from "@/constants/tournaments";
 import { sendMessage } from "@/services/messageService";
-import { getLocalStorageItem } from "@/services/storageService";
 import type { Tournaments } from "@types";
 import getTournamentsFromDom from "@/utils/scrapers/getTournamentData";
 
@@ -72,33 +70,30 @@ const waitForTournamentGrid = (callback: (grid: Element) => void): void => {
 /*
  * Observes tournament data inside <tournaments-grid>.
  * 1. Collects tournament info from the DOM.
- * 2. Falls back to stored timezone if available.
+ * 2. Reads original lobby times without reinterpreting our own DOM updates.
  * 3. Debounces observer callbacks to avoid rapid firing.
  */
-const observeTournamentData = (callback: (data: Tournaments) => void): void => {
+const observeTournamentData = (
+  callback: (data: Tournaments) => Promise<void>
+): void => {
   waitForTournamentGrid(() => {
     const run = (): void => {
-      getLocalStorageItem<Tournaments>(LOCAL_STORAGE_KEYS.tournaments).then(
-        (storageTournaments) => {
-          const timezone = storageTournaments
-            ? storageTournaments?.timeZone
-            : DEFAULT_TIMEZONE;
-
-          const domTournaments: Tournaments = getTournamentsFromDom(timezone);
-
-          if (domTournaments.tournaments.length > 0) {
-            callback(domTournaments);
-          }
-        }
-      );
+      void Promise.resolve()
+        .then(async () => {
+          const data = getTournamentsFromDom(DEFAULT_TIMEZONE);
+          if (data.tournaments.length > 0) await callback(data);
+        })
+        .catch(() => console.warn("Unable to refresh tournament data."));
     };
 
     // Debounced runner
     const debouncedRun = debounce(run, 300);
 
+    let observer: MutationObserver | undefined;
     const attachGridObserver = () => {
       waitForTournamentGrid((container) => {
-        const observer = new MutationObserver(debouncedRun);
+        observer?.disconnect();
+        observer = new MutationObserver(debouncedRun);
         observer.observe(container, { childList: true, subtree: true });
         debouncedRun(); // Run immediately once
       });
@@ -111,8 +106,12 @@ const observeTournamentData = (callback: (data: Tournaments) => void): void => {
     const toggle = document.querySelector(DomToggleView);
     if (toggle) {
       const modeObserver = new MutationObserver(async () => {
-        await sendMessage(MessageTypes.PAGE_RELOADED);
-        attachGridObserver();
+        try {
+          await sendMessage(MessageTypes.PAGE_RELOADED);
+          attachGridObserver();
+        } catch {
+          console.warn("Unable to refresh tournament view.");
+        }
       });
 
       modeObserver.observe(toggle, {

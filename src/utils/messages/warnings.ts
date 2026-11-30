@@ -19,7 +19,7 @@
  */
 
 import { MessageTypes } from "@/constants/messages";
-import { WarningCode, type WarningMessage } from "@types";
+import { WarningCode, type WarningMessage, formatWarningMessage } from "@types";
 
 /**
  * Returns a properly formatted WarningMessage object.
@@ -35,3 +35,11 @@ export const createWarning = (
   origin,
   timestamp: new Date(),
 });
+
+/** Log a warning in its originating context without requiring a receiver. */
+export const reportWarning = (
+  code: WarningCode,
+  origin: MessageTypes
+): void => {
+  console.warn(formatWarningMessage(createWarning(code, origin)));
+};

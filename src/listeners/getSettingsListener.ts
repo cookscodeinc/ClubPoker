@@ -23,10 +23,10 @@ import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { DEFAULT_SETTINGS } from "@/constants/settings";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { getSyncStorageItem } from "@/services/storageService";
 import type { AppSettings } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns Settings object from chrome.sync storage or
@@ -39,9 +39,7 @@ const getSettingsListener = (): void => {
   onMessage(messageType, async () => {
     const settings = await getSyncStorageItem<AppSettings>(storageKey);
     if (!settings) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
     }
     const resolvedSettings = settings ?? DEFAULT_SETTINGS;
     // console.log("resolvedSettings: ", resolvedSettings);

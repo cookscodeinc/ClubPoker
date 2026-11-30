@@ -22,9 +22,9 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { setSyncStorageItem } from "@/services/storageService";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Saves app settings to chrome.sync storage.
@@ -36,16 +36,13 @@ const saveSettingsListener = (): void => {
   onMessage(messageType, async (payload) => {
     const newSettings = payload.settings;
     if (!newSettings) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
       const failResponse: ResponseMap[typeof messageType] = {
         success: false,
       };
       return failResponse;
     } else {
       await setSyncStorageItem(storageKey, newSettings);
-      sendMessage(MessageTypes.SETTINGS_CHANGE);
       const successResponse: ResponseMap[typeof messageType] = {
         success: true,
       };
