@@ -111,3 +111,6 @@ storybook-static/
 .Trashes
 ehthumbs.db
 Thumbs.db
+
+# Local release candidates
+release-artifacts/

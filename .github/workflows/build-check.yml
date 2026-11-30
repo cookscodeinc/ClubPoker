@@ -51,5 +51,8 @@ jobs:
       - name: Build Chrome Extension
         run: make npm-build npm-zip
 
+      - name: Build Firefox Extension
+        run: make npm-build-firefox npm-zip-firefox
+
       - name: Build Documentation
         run: make docs-build storybook-build
