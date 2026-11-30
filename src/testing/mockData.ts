@@ -121,7 +121,7 @@ export const createMockSettings = (
       : { value: "Club_WPT", label: "Club WPT" };
 
   return {
-    theme: ThemeMode.darkMode,
+    theme: ThemeMode.lightMode,
     club: defaultClub,
     ...overrides,
   };

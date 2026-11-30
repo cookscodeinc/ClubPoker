@@ -20,51 +20,70 @@
 
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
+import { useState, useEffect, useRef } from "react";
 import Settings from "./Settings";
 import { createMockSettings } from "@/testing/mockData";
-import { ThemeMode } from "@/constants/settings";
+import { themeToBool } from "@/constants/settings";
+import { AppSettings } from "@types";
 
 const meta = {
   title: "Components/Pages/Settings",
   component: Settings,
-  tags: ["autodocs", "vitest"],
+  tags: ["autodocs"],
   args: {
-    // 1. Initial state from your factory
     settings: createMockSettings(),
     settingsSelected: true,
-    // 2. Mocking the React state setters
     setSettings: fn(),
     setSettingsSelected: fn(),
+  },
+  parameters: {
+    backgrounds: { default: "light" },
   },
 } satisfies Meta<typeof Settings>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// 1. Standard Dark Mode view
-export const Default: Story = {};
+export const Interactive: Story = {
+  render: (args) => {
+    const [localSettings, setLocalSettings] = useState<AppSettings | undefined>(
+      args.settings
+    );
 
-// 2. Light Mode view
-export const LightMode: Story = {
-  args: {
-    settings: createMockSettings({ theme: ThemeMode.lightMode }),
-  },
-  parameters: {
-    backgrounds: { default: "light" },
-  },
-};
+    const isFirstRun = useRef(true);
 
-// 3. The "Save" Interaction
-/*
-export const SaveAction: Story = {
-  args: {
-    settings: createMockSettings({ name: "Testing Save" } as any),
-  },
-  play: async ({ canvasElement }) => {
-    // You can click the save button here and verify the mock log in console
-    console.log(
-      "Tip: Click 'Save' to see the [Storybook Mock] log in the terminal"
+    useEffect(() => {
+      // 1. Skip the very first render to prevent auto-switching
+      if (isFirstRun.current) {
+        isFirstRun.current = false;
+        return;
+      }
+
+      // 2. Sync the Storybook Canvas background with your theme state
+      const isDark = themeToBool(localSettings?.theme);
+      const channel = (window as any).__STORYBOOK_ADDONS_CHANNEL__;
+      if (channel) {
+        channel.emit("updateGlobals", {
+          globals: { backgrounds: { value: isDark ? "#121212" : "#ffffff" } },
+        });
+      }
+    }, [localSettings?.theme]);
+
+    const handleUpdate = (value: any) => {
+      const next = typeof value === "function" ? value(localSettings) : value;
+      setLocalSettings(next);
+      args.setSettings(next);
+    };
+
+    return (
+      <Settings
+        {...args}
+        // 3. THE FIX: The key forces the component to start fresh with localSettings
+        // This ensures 'checked' is false and the switch stays LEFT.
+        key={localSettings?.theme}
+        settings={localSettings}
+        setSettings={handleUpdate as any}
+      />
     );
   },
 };
-*/

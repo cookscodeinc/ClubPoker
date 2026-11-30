@@ -61,10 +61,8 @@ const preview: Preview = {
       const isDarkBackground = bgValue === "#121212" || bgValue === "#0a5c0a";
       const currentTheme = isDarkBackground ? DARK_THEME : LIGHT_THEME;
 
-      // 3. FORCE RE-RENDER when switching to prevent "stuck" UI
-      const themeKey = isDarkBackground ? "dark" : "light";
       return (
-        <ThemeProvider theme={currentTheme} key={themeKey}>
+        <ThemeProvider theme={currentTheme}>
           <CssBaseline />
           <CalendarProvider>
             <Box

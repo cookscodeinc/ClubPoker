@@ -31,13 +31,25 @@ export default defineConfig({
       chunkSizeWarningLimit: 1000,
     },
   }),
-  manifest: {
+  manifest: ({ browser }) => ({
     name: "ClubPoker",
     description:
       "This is a Chrome extension for clubwpt.com. Offers the ability to modify page timezone and save tournaments to Google Calendar.",
     permissions: ["identity", "storage"],
     // Keep your specific key for identity/OAuth stability
-    key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnc18UA0sDRR3OqfTZbB9AG9kQy9vPVacmW+Rvx/Yk7oO6Tabumvc5EsyyBVKFCGS6zrOKcDQB6z9ImaQe31DvBGaNx31NaY8mALhQFJAY9RsXNt1IG1FWzO+8V2xDJFSZFgufchwx7k5nWeTZJRN7sZ6EluLdpDd8HATPG4yatwFmtrgwMUBFIq9f3zDK9DWZ/qDmayrHln7kyjqbNswgZuHDrqmTV12HLMEmCAbYr3ZWMPW/bAU4HjiXOo6Bb68kIynXnj8w+rpTsw52vgz0XIQYLtJBYb+xLiAVh14KMxV0+nQfJTc8p87QE1mzOxUeP0vSwHc+qVKbnlcovpWzwIDAQAB",
+    ...(browser === "chrome"
+      ? {
+          key: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnc18UA0sDRR3OqfTZbB9AG9kQy9vPVacmW+Rvx/Yk7oO6Tabumvc5EsyyBVKFCGS6zrOKcDQB6z9ImaQe31DvBGaNx31NaY8mALhQFJAY9RsXNt1IG1FWzO+8V2xDJFSZFgufchwx7k5nWeTZJRN7sZ6EluLdpDd8HATPG4yatwFmtrgwMUBFIq9f3zDK9DWZ/qDmayrHln7kyjqbNswgZuHDrqmTV12HLMEmCAbYr3ZWMPW/bAU4HjiXOo6Bb68kIynXnj8w+rpTsw52vgz0XIQYLtJBYb+xLiAVh14KMxV0+nQfJTc8p87QE1mzOxUeP0vSwHc+qVKbnlcovpWzwIDAQAB",
+        }
+      : {
+          // 3. Firefox Stability Settings (Chrome never sees this)
+          browser_specific_settings: {
+            gecko: {
+              id: "clubpoker-extension@yourdomain.com",
+              strict_min_version: "109.0",
+            },
+          },
+        }),
     oauth2: {
       client_id:
         "643848225094-6vo6fa1grd1he703fl6cmcha71l53m81.apps.googleusercontent.com",
@@ -48,5 +60,10 @@ export default defineConfig({
       "48": "icon/icon48.png",
       "128": "icon/icon128.png",
     },
-  },
+    background: {
+      // WXT will turn this into a 'service_worker' for Chrome
+      // and a 'scripts' array for Firefox automatically.
+      type: "module",
+    },
+  }),
 });

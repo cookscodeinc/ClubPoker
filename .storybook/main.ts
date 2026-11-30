@@ -55,10 +55,6 @@ const config: StorybookConfig = {
       },
       resolve: {
         alias: [
-          {
-            find: "@/types/settings",
-            replacement: path.resolve(__dirname, "../src/types/settings.ts"),
-          },
           // Mocks MUST be first
           {
             find: "@/services/messageService",

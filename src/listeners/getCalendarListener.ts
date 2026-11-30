@@ -33,7 +33,7 @@ const getCalendarListener = (): void => {
   const storageKey = StorageMap.GET_CALENDAR;
   onMessage(messageType, async () => {
     const calendar = await getSyncStorageItem<Calendar>(storageKey);
-    const resolvedCalendar = calendar ?? undefined;
+    const resolvedCalendar = calendar ?? null;
     const response: ResponseMap[typeof messageType] = {
       success: true,
       calendar: resolvedCalendar,
