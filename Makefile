@@ -30,7 +30,7 @@ endif
 
 .PHONY: npm-install npm-ci npm-outdated prettier-check prettier-fix \
     format-check format-fix lint-check lint-fix spellcheck tsc-check \
-    typing-check npm-build npm-zip storybook-dev storybook-build \
+    typing-check npm-build npm-zip npm-build-firefox npm-zip-firefox storybook-dev storybook-build \
     typedoc-build docs-build readme npm-audit security check help
 
 # --------------------------------------------------
@@ -79,6 +79,12 @@ npm-build: ## Build the Chrome extension.
 
 npm-zip: ## Package the Chrome extension locally.
 	$(AT)$(NPM) run zip
+
+npm-build-firefox: ## Build the Firefox extension.
+	$(AT)$(NPM) run build:firefox
+
+npm-zip-firefox: ## Package the Firefox extension and source archive locally.
+	$(AT)$(NPM) run zip:firefox
 
 # --------------------------------------------------
 # 📚 Documentation

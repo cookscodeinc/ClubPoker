@@ -1,0 +1,112 @@
+# release-artifacts.yml for ClubPoker Chrome Extension
+#
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026, Jared Cook
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <www.gnu.org>.
+---
+name: Browser Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing package version, without the v prefix"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clubpoker-release-artifacts
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_VERSION: ${{ inputs.version }}
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - name: Checkout main snapshot
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Validate release version
+        run: |
+          node -e 'const p = require("./package.json"); const v = process.env.EXPECTED_VERSION; if (!/^\d+\.\d+\.\d+$/.test(v) || p.version !== v) process.exit(1)'
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Verify static checks
+        run: make format-check lint-check spellcheck typing-check
+
+      - name: Build Chrome and Firefox archives
+        run: |
+          make npm-zip npm-zip-firefox
+
+      - name: Validate and checksum archives
+        run: |
+          python3 - <<'PYTHON'
+          import hashlib
+          import json
+          import os
+          import zipfile
+          from pathlib import Path
+
+          version = os.environ["EXPECTED_VERSION"]
+          out = Path(".output")
+          release = Path("release-artifacts")
+          release.mkdir()
+          checksums = []
+          for target in ("chrome", "firefox", "sources"):
+              archive = out / f"clubpoker-{version}-{target}.zip"
+              with zipfile.ZipFile(archive) as z:
+                  assert z.testzip() is None
+                  names = z.namelist()
+                  assert not any(n.startswith("/") or ".." in Path(n).parts for n in names)
+                  assert not any(
+                      any(x in n.split("/") for x in (".git", ".venv", "node_modules"))
+                      or any(x.startswith(".env") for x in n.split("/"))
+                      or n.lower().endswith((".pem", ".key", ".p12", ".pfx"))
+                      for n in names
+                  )
+                  if target != "sources":
+                      manifest = json.loads(z.read("manifest.json"))
+                      assert manifest["version"] == version
+                      if target == "chrome":
+                          assert manifest["manifest_version"] == 3
+                      else:
+                          assert manifest["browser_specific_settings"]["gecko"]["id"]
+              data = archive.read_bytes()
+              (release / archive.name).write_bytes(data)
+              checksums.append(f"{hashlib.sha256(data).hexdigest()}  {archive.name}")
+          (release / "SHA256SUMS").write_text("\n".join(checksums) + "\n")
+          PYTHON
+
+      - name: Preserve release candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: clubpoker-${{ inputs.version }}-${{ github.sha }}-release-candidates
+          path: release-artifacts/
+          if-no-files-found: error
