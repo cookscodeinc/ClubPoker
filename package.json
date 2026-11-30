@@ -2,8 +2,8 @@
   "name": "ClubPoker",
   "version": "1.0.1",
   "main": "index.js",
-  "license": "AGPL-3.0-or-later",
-  "author": "Jared Cook",
+  "license": "GPL-3.0-or-later",
+  "author": "Jared W. Cook",
   "type": "module",
   "scripts": {
     "clean": "rm -rf dist",
@@ -22,7 +22,7 @@
     "pretty": "prettier --write \"**/*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss}\"",
     "pretty-check": "prettier --check \"**/*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss}\"",
     "spellcheck": "cspell 'src/**/*.ts'",
-    "docs": "typedoc && node scripts/inject-front-matter.js",
+    "docs": "typedoc && node scripts/inject-front-matter.cjs",
     "prepare": "husky",
     "release": "standard-version"
   },

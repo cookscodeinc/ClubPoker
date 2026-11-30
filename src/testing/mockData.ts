@@ -26,7 +26,6 @@ import {
   CalendarEvents,
   Calendar,
   Timezone,
-  ViewMode,
 } from "@types";
 
 import { ClubTypeValues, ThemeMode } from "@/constants/settings";
@@ -60,7 +59,7 @@ export const createMockTournaments = (count = 3): Tournaments => ({
   tournaments: Array.from({ length: count }, (_, i) =>
     createMockTournament({ id: `id-${i}`, name: `Tournament ${i + 1}` })
   ),
-  domViewMode: "list" as ViewMode,
+  domViewMode: { isGrid: false, isRow: true },
   timestamp: new Date(),
 });
 

@@ -60,7 +60,7 @@ const createEventsListener = (): void => {
       });
       const response: ResponseMap[typeof messageType] = {
         success: false,
-        calendarData: undefined,
+        calendarData: null,
       };
       return response;
     }
