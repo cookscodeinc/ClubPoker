@@ -57,6 +57,23 @@ make format-check lint-check spellcheck typing-check
 make npm-build npm-zip storybook-build docs-build
 ```
 
+### Browser release candidates
+
+Build and package Firefox from the same locked dependencies:
+
+```shell
+make npm-build-firefox npm-zip-firefox
+```
+
+The Firefox ZIP and source ZIP are generated in `.output/`. Firefox packaging
+is supported; Google Calendar authentication and store consent requirements
+still require validation before publication.
+
+The **Browser Release Artifacts** GitHub Actions workflow can be dispatched
+from `main` with the existing package version. It validates and preserves
+Chrome, Firefox and source ZIP files with SHA256 checksums. It does not create
+a GitHub release, change the version or submit to either browser store.
+
 Use `make npm-audit` to inspect dependency advisories; the audit intentionally returns a failure when findings remain. Browser interaction tests still require a working Vitest/Storybook browser environment.
 
 ### Pre-commit commands
