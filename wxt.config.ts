@@ -34,7 +34,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: "ClubPoker",
     description:
-      "This is a Chrome extension for clubwpt.com. Offers the ability to modify page timezone and save tournaments to Google Calendar.",
+      "Unofficial ClubWPT tournament scheduling utility with time zone conversion, filters, and optional Google Calendar integration.",
     permissions: ["identity", "storage"],
     // Keep your specific key for identity/OAuth stability
     ...(browser === "chrome"
