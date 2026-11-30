@@ -44,7 +44,13 @@ Navigate to the Chrome Web Store and [download](https://chromewebstore.google.co
 1. Navigate to the [ClubWPT](https://lobby.clubwpt.com/) lobby website.
 2. Click on the extension icon to open the popup.
 3. Click the "Scrape Tournaments" button.
-4. The tournament information will be scraped and added to your Google Calendar.
+4. Select **Connect to Google Calendar** if authorization is required, then choose a calendar.
+5. Review the tournament events and use the calendar update button to add them.
+
+   Opening the popup and refreshing events use silent authorization. ClubPoker
+   requests interactive authorization only when you select the connect button.
+   Firefox Calendar authorization remains unsupported until its OAuth client
+   and redirect configuration are verified.
 
 ## Development
 
@@ -53,7 +59,7 @@ Use Node.js 24 and the committed npm lockfile.
 
 ```shell
 make npm-ci
-make format-check lint-check spellcheck typing-check
+make format-check lint-check spellcheck typing-check test-auth
 make npm-build npm-zip storybook-build docs-build
 ```
 
