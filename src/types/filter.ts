@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { Tournament } from "./tournament";
+import type { Tournament } from "./tournament";
 
 /*
  * Filter state of all filters

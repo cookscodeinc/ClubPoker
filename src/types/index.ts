@@ -18,11 +18,13 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-export { CalendarEvents, CalendarEvent, Calendar } from "./calendar";
-export { ErrorCode, ErrorMessage, formatErrorMessage } from "./errors";
-export { FiltersState, FilterState, Filter, FilterItem } from "./filter";
-export { AppSettings, ClubType, Club } from "./settings";
-export { Timezone } from "./Timezone";
-export { Tournaments, Tournament } from "./tournament";
-export { ViewMode } from "./ViewMode";
-export { WarningCode, WarningMessage, formatWarningMessage } from "./warnings";
+export type { CalendarEvents, CalendarEvent, Calendar } from "./calendar";
+export { ErrorCode, formatErrorMessage } from "./errors";
+export type { ErrorMessage } from "./errors";
+export type { FiltersState, FilterState, Filter, FilterItem } from "./filter";
+export type { AppSettings, ClubType, Club } from "./settings";
+export type { Timezone } from "./Timezone";
+export type { Tournaments, Tournament } from "./tournament";
+export type { ViewMode } from "./ViewMode";
+export { WarningCode, formatWarningMessage } from "./warnings";
+export type { WarningMessage } from "./warnings";

@@ -19,7 +19,13 @@
  */
 
 import React from "react";
-import { Box, IconButton, SxProps, Theme, Tooltip } from "@mui/material";
+import {
+  Box,
+  IconButton,
+  type SxProps,
+  type Theme,
+  Tooltip,
+} from "@mui/material";
 import AppIcon from "@/components/icon/AppIcon";
 
 type WptIconButtonProps = {

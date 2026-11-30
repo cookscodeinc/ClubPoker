@@ -21,7 +21,7 @@
 import React from "react";
 import { Badge } from "@mui/material";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
-import { CalendarEvent } from "@types";
+import type { CalendarEvent } from "@types";
 
 type CalendarBadgeProps = {
   events: CalendarEvent[];

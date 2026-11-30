@@ -20,7 +20,7 @@
 
 import { listCalendars } from "@/api/googleCalendarApi";
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { onMessage, sendMessage } from "@/services/messageService";
 import { createWarning } from "@/utils/messages/warnings";

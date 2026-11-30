@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { Timezone } from "@types";
+import type { Timezone } from "@types";
 
 /*
  * lobby.clubwpt.com default timezone

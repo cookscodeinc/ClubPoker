@@ -42,7 +42,7 @@ const config: StorybookConfig = {
     return mergeConfig(config, {
       esbuild: {
         logOverride: { "this-is-undefined-in-esm": "silent" },
-        banner: 'import React from "react";', // Helps with some MUI edge cases
+        jsx: "automatic",
       },
       // 2. Fix the Rollup resolution for MUI directives
       build: {
