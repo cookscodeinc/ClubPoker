@@ -2,26 +2,6 @@
   "version": "0.2",
   "language": "en",
   "useGitignore": true,
-  "words": [
-    "bnnhlonpnkdahlgdihflafccalglcgej",
-    "buyin",
-    "buyinfilter",
-    "clubwpt",
-    "cmcha",
-    "freerole",
-    "gamefilter",
-    "gcal",
-    "googleusercontent",
-    "holdem",
-    "ionrows",
-    "iongrid",
-    "ioncol",
-    "ionicon",
-    "luxon",
-    "omaha",
-    "omahahl",
-    "WPTSETTINGS"
-  ],
   "flagWords": ["hte"],
   "dictionaries": [
     "bash",
@@ -43,6 +23,6 @@
     "typescript"
   ],
   "import": [
-    "https://raw.githubusercontent.com/cookscodeinc/cspell-dictionary/b91634073d24affcf615898121514b2fa9c0f1ba/cspell.json"
+    "https://raw.githubusercontent.com/cookscodeinc/cspell-dictionary/8b7b3a5b77e8bb524b236db62056b69adf8f5a15/cspell.json"
   ]
 }
