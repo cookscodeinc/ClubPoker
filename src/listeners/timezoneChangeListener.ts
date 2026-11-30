@@ -18,15 +18,14 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { StorageMap } from "@/constants/chromeStorage";
+import { SYNC_STORAGE_KEYS } from "@/config/chrome";
+import { DEFAULT_TIMEZONE } from "@/constants/timezone";
 import { MessageTypes } from "@/constants/messages";
-import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { clubwptDomUpdater } from "@/content/dom/TournamentDataUpdater";
-import { onMessage, sendMessage } from "@/services/messageService";
-import { getLocalStorageItem } from "@/services/storageService";
-import type { Tournaments } from "@types";
-import { createWarning } from "@/utils/messages/warnings";
+import { refreshTournamentEvents } from "@/services/tournamentCalendarService";
+import getTournamentsFromDom from "@/utils/scrapers/getTournamentData";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Handles DOM updates when timezone is modified within chrome.sync storage.
@@ -34,24 +33,23 @@ import { createWarning } from "@/utils/messages/warnings";
 const timezoneChangeListener = (): void => {
   const messageType = MessageTypes.TIMEZONE_CHANGE;
   const warningCode = WarningCodeMap.TIMEZONE_CHANGE;
-  const storageKey = StorageMap.TIMEZONE_CHANGE;
-  onMessage(messageType, async () => {
-    const tournaments = await getLocalStorageItem<Tournaments>(storageKey);
-    if (!tournaments) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
+  const update = async (): Promise<void> => {
+    const tournaments = getTournamentsFromDom(DEFAULT_TIMEZONE);
+    if (!tournaments.tournaments.length) {
+      reportWarning(warningCode, messageType);
+      return;
+    }
+    await refreshTournamentEvents(await clubwptDomUpdater(tournaments));
+  };
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (
+      areaName === "sync" &&
+      (changes[SYNC_STORAGE_KEYS.timezone] ||
+        changes[SYNC_STORAGE_KEYS.filters])
+    ) {
+      void update().catch(() => {
+        reportWarning(warningCode, messageType);
       });
-      const failResponse: ResponseMap[typeof messageType] = {
-        success: false,
-      };
-      return failResponse;
-    } else {
-      clubwptDomUpdater(tournaments);
-
-      const successResponse: ResponseMap[typeof messageType] = {
-        success: true,
-      };
-      return successResponse;
     }
   });
 };

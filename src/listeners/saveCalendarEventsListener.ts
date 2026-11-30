@@ -22,9 +22,13 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
-import { setLocalStorageItem } from "@/services/storageService";
-import { createWarning } from "@/utils/messages/warnings";
+import { onMessage } from "@/services/messageService";
+import {
+  getLocalStorageItem,
+  setLocalStorageItem,
+} from "@/services/storageService";
+import type { CalendarEvents } from "@types";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Saves CalendarEvents object to chrome.local storage.
@@ -38,15 +42,21 @@ const saveCalendarEventsListener = (): void => {
     const newCalendarEvents = payload.calendarData;
 
     if (!newCalendarEvents) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
       const failResponse: ResponseMap[typeof messageType] = {
         success: false,
       };
       return failResponse;
     } else {
-      await setLocalStorageItem(storageKey, newCalendarEvents);
+      const previous = await getLocalStorageItem<CalendarEvents>(storageKey);
+      // Observer refreshes may change only the snapshot timestamp.
+      // Avoid refetching Google events for an unchanged candidate list.
+      if (
+        JSON.stringify(previous?.calendarEvents) !==
+        JSON.stringify(newCalendarEvents.calendarEvents)
+      ) {
+        await setLocalStorageItem(storageKey, newCalendarEvents);
+      }
       const successResponse: ResponseMap[typeof messageType] = {
         success: true,
       };

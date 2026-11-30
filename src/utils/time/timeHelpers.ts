@@ -19,7 +19,7 @@
  */
 
 import { parse, parseISO } from "date-fns";
-import { fromZonedTime, toZonedTime, format } from "date-fns-tz";
+import { fromZonedTime, format, formatInTimeZone } from "date-fns-tz";
 import type { Timezone, Tournaments } from "@types";
 import { DateTime } from "luxon";
 
@@ -42,11 +42,25 @@ export const parseTournamentTime = (dateTime: string): Date =>
 /*
  * Time Formatters use by GUI
  */
-export const formatCalendarTime = (date: string | undefined): string =>
-  date ? format(parseISO(date), calendarTimeFormat) : "";
+export const formatCalendarTime = (
+  date: string | undefined,
+  timezone?: string
+): string =>
+  date
+    ? timezone
+      ? formatInTimeZone(date, timezone, calendarTimeFormat)
+      : format(parseISO(date), calendarTimeFormat)
+    : "";
 
-export const formatTournamentTime = (date: string | undefined): string =>
-  date ? format(parseISO(date), tournamentTimeFormat) : "";
+export const formatTournamentTime = (
+  date: string | undefined,
+  timezone?: string
+): string =>
+  date
+    ? timezone
+      ? formatInTimeZone(date, timezone, tournamentTimeFormat)
+      : format(parseISO(date), tournamentTimeFormat)
+    : "";
 
 /*
  * Used to normalize fix dateTime from google API
@@ -92,10 +106,7 @@ export const convertTournamentTimes = (
   return {
     ...tournamentData,
     timeZone: newTimeZone,
-    tournaments: tournamentData.tournaments.map((t) => ({
-      ...t,
-      start: toZonedTime(t.start, newTimeZone.value).toISOString(),
-    })),
+    // Start times are already absolute UTC instants. Only the display zone changes.
   };
 };
 

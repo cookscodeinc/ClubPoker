@@ -22,11 +22,11 @@ import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
-import { onMessage, sendMessage } from "@/services/messageService";
+import { onMessage } from "@/services/messageService";
 import { getSyncStorageItem } from "@/services/storageService";
 import type { FiltersState } from "@types";
 import { buildDefaultFilters } from "@/utils/filter/filterHelpers";
-import { createWarning } from "@/utils/messages/warnings";
+import { reportWarning } from "@/utils/messages/warnings";
 
 /*
  * Returns FiltersState object from chrome.sync storage or
@@ -39,9 +39,7 @@ const getFiltersListener = (): void => {
   onMessage(messageType, async () => {
     const filters = await getSyncStorageItem<FiltersState>(storageKey);
     if (!filters) {
-      sendMessage(MessageTypes.WARNING, {
-        warning: createWarning(warningCode, messageType),
-      });
+      reportWarning(warningCode, messageType);
     }
 
     const resolvedFilters = filters ?? buildDefaultFilters();

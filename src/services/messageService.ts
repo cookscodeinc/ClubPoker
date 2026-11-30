@@ -18,7 +18,11 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import type { Message, MessageMap } from "@/constants/messages";
+import {
+  MessageTypes,
+  type Message,
+  type MessageMap,
+} from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 
 /*
@@ -28,7 +32,45 @@ export const sendMessage = <T extends keyof MessageMap>(
   type: T,
   payload?: MessageMap[T]
 ): Promise<ResponseMap[T]> => {
-  return chrome.runtime.sendMessage({ type, payload } as Message<T>);
+  const request: Promise<ResponseMap[T]> = chrome.runtime
+    .sendMessage({ type, payload } as Message<T>)
+    .then((response) => {
+      if (response == null) {
+        throw new Error(`No response for message ${type}`);
+      }
+      return response;
+    });
+
+  // Bound read-only calendar requests so a stalled worker or API cannot
+  // leave the popup loading forever. Do not time out event creation here:
+  // a write may still complete and must not be retried blindly.
+  const calendarReads: readonly (keyof MessageMap)[] = [
+    MessageTypes.GET_CALENDAR,
+    MessageTypes.LIST_CALENDARS,
+    MessageTypes.FETCH_CALENDAR_EVENTS,
+    MessageTypes.GET_CALENDAR_EVENTS,
+  ];
+  if (!calendarReads.includes(type)) return request;
+
+  const interactive =
+    type === MessageTypes.LIST_CALENDARS &&
+    (payload as MessageMap[typeof MessageTypes.LIST_CALENDARS])?.interactive;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`Timed out waiting for ${type}`)),
+      interactive ? 120000 : 30000
+    );
+    request.then(
+      (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
 };
 
 /*
@@ -39,8 +81,18 @@ export const sendTabMessage = <T extends keyof MessageMap>(
   type: T,
   payload: MessageMap[T]
 ): Promise<ResponseMap[T]> => {
-  return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, { type, payload } as Message<T>, resolve);
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(
+      tabId,
+      { type, payload } as Message<T>,
+      (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message));
+        } else {
+          resolve(response);
+        }
+      }
+    );
   });
 };
 
@@ -59,23 +111,25 @@ export const onMessage = <T extends keyof MessageMap>(
     sender: chrome.runtime.MessageSender,
     sendResponse: (response?: ResponseMap[T]) => void
   ) => {
-    if (message.type === type) {
-      try {
-        const result = handler(message.payload as MessageMap[T], sender);
+    if (message?.type !== type) return false;
 
-        // Support async handlers (returning Promise)
-        if (result instanceof Promise) {
-          result.then((res) => sendResponse(res));
-          return true; // keep channel open for async responses
-        } else if (result !== undefined) {
-          sendResponse(result);
-        }
-      } catch (err) {
-        console.error(`Error handling message ${type}:`, err);
-        sendResponse(undefined); // optional: send empty response on error
+    const failed = () => {
+      // Return control to the sender even when an async handler rejects.
+      // Avoid logging payloads or credentials.
+      console.error(`Error handling message ${type}`);
+      sendResponse(undefined);
+    };
+    try {
+      const result = handler(message.payload as MessageMap[T], sender);
+      if (result instanceof Promise) {
+        result.then(sendResponse, failed);
+        return true;
       }
-      return true;
+      sendResponse(result === undefined ? undefined : result);
+    } catch {
+      failed();
     }
+    return false;
   };
 
   chrome.runtime.onMessage.addListener(listener);
