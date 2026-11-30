@@ -18,22 +18,36 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { defineConfig, mergeConfig } from "vitest/config";
-import { storybookTest } from "@storybook/addon-vitest/plugin"; // <--- Use the plugin here
-import path from "path";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "vitest/config";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
+
+const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
-  plugins: [
-    storybookTest({
-      configDir: path.resolve(__dirname, ".storybook"),
-    }),
-  ],
   test: {
-    browser: {
-      enabled: true,
-      name: "chromium",
-      provider: "playwright",
-    },
-    setupFiles: [".storybook/vitest.setup.ts"],
+    projects: [
+      {
+        extends: true,
+        optimizeDeps: {
+          include: ["react/jsx-runtime", "react/jsx-dev-runtime"],
+        },
+        plugins: [
+          storybookTest({ configDir: path.join(dirname, ".storybook") }),
+        ],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [{ browser: "chromium" }],
+          },
+          setupFiles: ["./.storybook/vitest.setup.ts"],
+        },
+      },
+    ],
   },
 });

@@ -18,8 +18,8 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { Timezone } from "./Timezone";
-import { ViewMode } from "./ViewMode";
+import type { Timezone } from "./Timezone";
+import type { ViewMode } from "./ViewMode";
 
 export interface Tournaments {
   timeZone: Timezone;

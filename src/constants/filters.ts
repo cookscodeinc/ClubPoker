@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { Filter, FilterState } from "@types";
+import type { Filter, FilterState } from "@types";
 import styles from "@/components/filters/Filters.module.scss";
 import { FILTER_KEYS } from "@/config/chrome";
 

@@ -20,12 +20,12 @@
 
 import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { clubwptDomUpdater } from "@/content/dom/TournamentDataUpdater";
 import { onMessage, sendMessage } from "@/services/messageService";
 import { getLocalStorageItem } from "@/services/storageService";
-import { Tournaments } from "@types";
+import type { Tournaments } from "@types";
 import { createWarning } from "@/utils/messages/warnings";
 
 /*

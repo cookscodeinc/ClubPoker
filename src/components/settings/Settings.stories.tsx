@@ -24,7 +24,7 @@ import { useState, useEffect, useRef } from "react";
 import Settings from "./Settings";
 import { createMockSettings } from "@/testing/mockData";
 import { themeToBool } from "@/constants/settings";
-import { AppSettings } from "@types";
+import type { AppSettings } from "@types";
 
 const meta = {
   title: "Components/Pages/Settings",

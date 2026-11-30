@@ -47,14 +47,17 @@ export const sendMessage = async (
         calendarData: {
           calendarEvents: [
             createMockCalendarEvent({
+              id: "evt-1",
               summary: "Nightly $500 GTD",
               description: "Buy-in: 500 TP",
             }),
             createMockCalendarEvent({
+              id: "evt-2",
               summary: "WPT 10k Saturday",
               description: "Buy-in: 1000 TP",
             }),
             createMockCalendarEvent({
+              id: "evt-3",
               summary: "Turbo Tuesday",
               description: "Buy-in: 200 TP",
             }),

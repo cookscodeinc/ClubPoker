@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import {
+import type {
   AppSettings,
   Tournament,
   Tournaments,
@@ -101,7 +101,7 @@ export const createMockCalendarEvent = (
 export const createMockCalendarEvents = (count = 3): CalendarEvents => ({
   calendar: MOCK_CALENDAR,
   calendarEvents: Array.from({ length: count }, (_, i) =>
-    createMockCalendarEvent({ summary: `Event ${i + 1}` })
+    createMockCalendarEvent({ id: `evt-${i + 1}`, summary: `Event ${i + 1}` })
   ),
   timestamp: new Date(),
 });

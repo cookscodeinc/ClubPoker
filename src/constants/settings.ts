@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { AppSettings, Club } from "@types";
+import type { AppSettings, Club } from "@types";
 
 /*
  * Light and Dark mode theme options
@@ -46,7 +46,10 @@ export const ClubTypeValues: Club[] = Object.values(ClubTypes).map((club) => {
 });
 
 const DEFAULT_THEME = ThemeMode.lightMode;
-const DEFAULT_CLUB: Club = ClubTypeValues[0];
+const DEFAULT_CLUB: Club = {
+  value: ClubTypes.clubWpt,
+  label: ClubTypes.clubWpt.replace("_", " "),
+};
 
 /*
  * Default Settings object

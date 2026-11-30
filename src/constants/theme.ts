@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { createTheme, Theme } from "@mui/material";
+import { createTheme, type Theme } from "@mui/material";
 
 const MUI_AUTOCOMPLETE_STYLE = {
   MuiAutocomplete: {

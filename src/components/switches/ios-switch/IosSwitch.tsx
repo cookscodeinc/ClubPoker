@@ -21,7 +21,7 @@
 import React from "react";
 import { styled } from "@mui/material/styles";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import Switch, { SwitchProps } from "@mui/material/Switch";
+import Switch, { type SwitchProps } from "@mui/material/Switch";
 
 export type IosSwitchProps = {
   checked: boolean;

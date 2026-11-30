@@ -20,11 +20,11 @@
 
 import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
-import { ResponseMap } from "@/constants/responses";
+import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { onMessage, sendMessage } from "@/services/messageService";
 import { getSyncStorageItem } from "@/services/storageService";
-import { FiltersState } from "@types";
+import type { FiltersState } from "@types";
 import { buildDefaultFilters } from "@/utils/filter/filterHelpers";
 import { createWarning } from "@/utils/messages/warnings";
 

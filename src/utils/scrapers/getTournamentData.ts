@@ -24,7 +24,7 @@ import {
   DomTournamentGrid,
   DomViewMode,
 } from "@/constants/tournaments";
-import { Timezone, Tournament, Tournaments } from "@types";
+import type { Timezone, Tournament, Tournaments } from "@types";
 import { toUtcIso } from "@/utils/time/timeHelpers";
 import getViewMode from "@/utils/scrapers/getViewMode";
 
@@ -38,13 +38,13 @@ const rowExport = (sourceTimeZone: Timezone, rows: Element[]): Tournament[] => {
       if (cols.length < 8) return null; // skip invalid cols
 
       return {
-        start: toUtcIso(sourceTimeZone, cols[1].textContent?.trim()),
-        game: cols[2].textContent?.trim() || "",
-        buyin: cols[3].textContent?.trim() || "",
-        name: cols[4].textContent?.trim() || "",
-        id: cols[5].textContent?.trim() || "",
-        status: cols[6].textContent?.trim() || "",
-        enrolled: Number(cols[7].textContent?.trim() || "0"),
+        start: toUtcIso(sourceTimeZone, cols[1]?.textContent?.trim()),
+        game: cols[2]?.textContent?.trim() || "",
+        buyin: cols[3]?.textContent?.trim() || "",
+        name: cols[4]?.textContent?.trim() || "",
+        id: cols[5]?.textContent?.trim() || "",
+        status: cols[6]?.textContent?.trim() || "",
+        enrolled: Number(cols[7]?.textContent?.trim() || "0"),
       } as Tournament;
     })
     .filter((tournament): tournament is Tournament => tournament !== null);
@@ -60,13 +60,13 @@ const colExport = (sourceTimeZone: Timezone, cols: Element[]): Tournament[] => {
       if (row.length < 7) return null; // skip invalid rows
 
       return {
-        start: toUtcIso(sourceTimeZone, row[0].textContent?.trim()),
-        game: row[1].textContent?.trim() || "",
-        buyin: row[2].textContent?.trim() || "",
-        name: row[3].textContent?.trim() || "",
-        id: row[4].textContent?.trim() || "",
-        status: row[5].textContent?.trim() || "",
-        enrolled: Number(row[6].textContent?.trim() || "0"),
+        start: toUtcIso(sourceTimeZone, row[0]?.textContent?.trim()),
+        game: row[1]?.textContent?.trim() || "",
+        buyin: row[2]?.textContent?.trim() || "",
+        name: row[3]?.textContent?.trim() || "",
+        id: row[4]?.textContent?.trim() || "",
+        status: row[5]?.textContent?.trim() || "",
+        enrolled: Number(row[6]?.textContent?.trim() || "0"),
       } as Tournament;
     })
     .filter((tournament): tournament is Tournament => tournament !== null);

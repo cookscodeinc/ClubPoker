@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import {
+import type {
   AppSettings,
   Calendar,
   CalendarEvents,
