@@ -19,8 +19,14 @@
  */
 
 import { registerBackgroundListeners } from "@/listeners";
+import { SYNC_STORAGE_KEYS } from "@/config/chrome";
+import { removeSyncStorageItem } from "@/services/storageService";
 
 export default defineBackground(() => {
   console.log("lobby.clubwpt.com Background Script Started:");
   registerBackgroundListeners();
+  // Remove access tokens persisted by older versions without reading them.
+  void removeSyncStorageItem(SYNC_STORAGE_KEYS.token).catch(() => {
+    console.warn("Could not remove the legacy synchronized calendar token.");
+  });
 });

@@ -31,7 +31,7 @@ endif
 .PHONY: npm-install npm-ci npm-outdated prettier-check prettier-fix \
     format-check format-fix lint-check lint-fix spellcheck tsc-check \
     typing-check npm-build npm-zip npm-build-firefox npm-zip-firefox storybook-dev storybook-build \
-    typedoc-build docs-build readme npm-audit security check help
+    typedoc-build docs-build readme npm-audit security test-auth check help
 
 # --------------------------------------------------
 # 🧬 Dependencies
@@ -113,8 +113,11 @@ npm-audit: ## Audit all npm dependencies.
 
 security: npm-audit
 
-check: ## Run the existing static validation checks.
-	$(AT)$(MAKE) format-check lint-check spellcheck typing-check
+test-auth: ## Run mocked authentication storage regression tests.
+	$(AT)node --test tests/auth-storage.test.cjs
+
+check: ## Run static checks and authentication regression tests.
+	$(AT)$(MAKE) format-check lint-check spellcheck typing-check test-auth
 
 help: ## Show available build targets.
 	$(AT)awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "%-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)

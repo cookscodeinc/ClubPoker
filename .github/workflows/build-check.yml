@@ -48,6 +48,9 @@ jobs:
       - name: Typecheck
         run: make typing-check
 
+      - name: Test Authentication Storage
+        run: make test-auth
+
       - name: Build Chrome Extension
         run: make npm-build npm-zip
 
