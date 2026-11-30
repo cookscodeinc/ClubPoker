@@ -45,8 +45,8 @@ export default defineConfig({
           // 3. Firefox Stability Settings (Chrome never sees this)
           browser_specific_settings: {
             gecko: {
-              id: "clubpoker-extension@yourdomain.com",
-              strict_min_version: "109.0",
+              id: "clubpoker@cookscodeinc.com",
+              strict_min_version: "140.0",
             },
           },
         }),
