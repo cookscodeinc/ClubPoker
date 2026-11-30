@@ -19,7 +19,6 @@
  */
 
 import { Calendar, CalendarEvent } from "@types";
-import { SYNC_STORAGE_KEYS } from "@/config/chrome";
 
 /**
  * Returns the full redirect URI based on extension ID + "oauth2" path.
@@ -41,10 +40,8 @@ export const getToken = async (): Promise<string | null> => {
 
       if (!token) return resolve(null);
 
-      // Store token for future API calls
-      chrome.storage.sync.set({ [SYNC_STORAGE_KEYS.token]: token }, () =>
-        resolve(token)
-      );
+      // The browser identity API manages its own OAuth token cache.
+      resolve(token);
     });
   });
 };
