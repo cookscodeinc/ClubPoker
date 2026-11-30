@@ -26,7 +26,7 @@ import {
   Timezone,
   Tournaments,
 } from "@types";
-import { MessageTypes } from "./messages";
+import { MessageTypes } from "@/constants/messages";
 
 /* Map each request type → response payload shape */
 export type ResponseMap = {
@@ -39,7 +39,7 @@ export type ResponseMap = {
   /* chrome.sync storage responses */
   [MessageTypes.GET_CALENDAR]: {
     success: boolean;
-    calendar?: Calendar;
+    calendar: Calendar | null;
   };
   [MessageTypes.GET_FILTERS]: {
     success: boolean;
@@ -76,7 +76,7 @@ export type ResponseMap = {
   };
   [MessageTypes.CREATE_EVENT]: {
     success: boolean;
-    calendarData?: CalendarEvents;
+    calendarData: CalendarEvents | null;
   };
 };
 

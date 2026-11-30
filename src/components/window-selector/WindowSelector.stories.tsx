@@ -19,11 +19,14 @@
  */
 
 import type { Meta, StoryObj } from "@storybook/react";
+import { fn } from "@storybook/test";
 import WindowSelector from "./WindowSelector";
+import { useState } from "react";
 
 const meta = {
   title: "Components/WindowSelector",
   component: WindowSelector,
+  tags: ["autodocs", "vitest"],
   argTypes: {
     selectedWindow: {
       control: "inline-radio",
@@ -34,6 +37,7 @@ const meta = {
   },
   args: {
     selectedWindow: "timezone",
+    onChange: fn(),
   },
 } satisfies Meta<typeof WindowSelector>;
 
@@ -41,7 +45,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 // 1. The default view (Timezone)
-export const Timezone: Story = {};
+export const Interactive: Story = {
+  render: (args) => {
+    const [selected, setSelected] = useState("timezone");
+
+    return (
+      <WindowSelector
+        {...args}
+        selectedWindow={selected}
+        onChange={(val) => {
+          setSelected(val);
+          args.onChange(val); // Still logs to the 'Actions' tab
+        }}
+      />
+    );
+  },
+};
 
 // 2. The Filter view
 export const FilterView: Story = {

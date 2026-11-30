@@ -26,9 +26,9 @@ import React, {
   ReactNode,
 } from "react";
 import { Calendar, CalendarEvent, CalendarEvents } from "@types";
-import { sendMessage } from "../services/messageService";
-import { MessageTypes } from "../constants/messages";
-import { normalizeDateTime } from "../utils/time/timeHelpers";
+import { sendMessage } from "@/services/messageService";
+import { MessageTypes } from "@/constants/messages";
+import { normalizeDateTime } from "@/utils/time/timeHelpers";
 
 interface CalendarContextValue {
   calendars: Calendar[];
@@ -70,7 +70,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
         const userSelectedCalenderResponse = await sendMessage(
           MessageTypes.GET_CALENDAR
         );
-        const userSelectedCalender = userSelectedCalenderResponse.calendar;
+        const userSelectedCalender = userSelectedCalenderResponse?.calendar;
         const listCalendarsResponse = await sendMessage(
           MessageTypes.LIST_CALENDARS
         );
@@ -151,7 +151,7 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
 
     try {
       setEventLoading(true);
-      if (newEvents.calendar) {
+      if (newEvents?.calendar) {
         await sendMessage(MessageTypes.SAVE_CALENDAR, {
           calendar: newEvents.calendar,
         });

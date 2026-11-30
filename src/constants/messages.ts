@@ -66,27 +66,27 @@ export type MessageTypes = (typeof MessageTypes)[keyof typeof MessageTypes];
  */
 export type MessageMap = {
   /* event messages */
-  [MessageTypes.PAGE_RELOADED]: undefined;
-  [MessageTypes.SETTINGS_CHANGE]: undefined;
-  [MessageTypes.TIMEZONE_CHANGE]: undefined;
+  [MessageTypes.PAGE_RELOADED]: null;
+  [MessageTypes.SETTINGS_CHANGE]: null;
+  [MessageTypes.TIMEZONE_CHANGE]: null;
   [MessageTypes.ERROR]: { error: ErrorMessage };
   [MessageTypes.WARNING]: { warning: WarningMessage };
   /* chrome.sync storage messages */
-  [MessageTypes.GET_CALENDAR]: undefined;
-  [MessageTypes.GET_FILTERS]: undefined;
-  [MessageTypes.GET_SETTINGS]: undefined;
-  [MessageTypes.GET_TIMEZONE]: undefined;
+  [MessageTypes.GET_CALENDAR]: null;
+  [MessageTypes.GET_FILTERS]: null;
+  [MessageTypes.GET_SETTINGS]: null;
+  [MessageTypes.GET_TIMEZONE]: null;
   [MessageTypes.SAVE_CALENDAR]: { calendar: Calendar };
   [MessageTypes.SAVE_FILTERS]: { filters: FiltersState };
   [MessageTypes.SAVE_SETTINGS]: { settings: AppSettings };
   [MessageTypes.SAVE_TIMEZONE]: { timeZone: Timezone };
   /* chrome.local storage messages */
-  [MessageTypes.GET_CALENDAR_EVENTS]: undefined;
-  [MessageTypes.GET_TOURNAMENTS]: undefined;
+  [MessageTypes.GET_CALENDAR_EVENTS]: null;
+  [MessageTypes.GET_TOURNAMENTS]: null;
   [MessageTypes.SAVE_CALENDAR_EVENTS]: { calendarData: CalendarEvents };
   [MessageTypes.SAVE_TOURNAMENTS]: { tournamentData: Tournaments };
   /* Google Calendar API messages */
-  [MessageTypes.LIST_CALENDARS]: undefined;
+  [MessageTypes.LIST_CALENDARS]: null;
   [MessageTypes.FETCH_CALENDAR_EVENTS]: { calendar: Calendar };
   [MessageTypes.CREATE_EVENT]: { calendarData: CalendarEvents };
 };

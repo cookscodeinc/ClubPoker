@@ -1,4 +1,4 @@
-# .stylelintrc for ClubPoker Chrome Extension
+# build-check.yml for ClubPoker Chrome Extension
 #
 # SPDX-FileCopyrightText: Copyright (c) 2025-2026, Jared Cook
 # SPDX-License-Identifier: GPL-3.0-or-later
@@ -16,9 +16,40 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <www.gnu.org>.
 ---
-"extends": "stylelint-config-standard"
-"rules":
-  "block-no-empty": true
-  "color-no-invalid-hex": true
-  "color-hex-length": "long"
-  "selector-class-pattern": "^[a-z][a-zA-Z0-9]+$"
+name: Build Check
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  build:
+    name: Build Check with WXT
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Install Dependencies
+        run: make npm-ci
+
+      - name: Typecheck
+        run: make typing-check
+
+      - name: Build Chrome Extension
+        run: make npm-build npm-zip
+
+      - name: Build Documentation
+        run: make docs-build storybook-build

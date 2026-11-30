@@ -2,19 +2,20 @@
 ---
 
 title: ClubPoker
-author: "Jared Cook"
-version: "0.1.0"
+author: "Jared W. Cook"
+version: "1.0.1"
 license: "GPL-3.0-or-later"
-copyright: "Copyright (c) 2025-2026, Jared Cook"
+copyright: "Copyright (c) 2025-2026, Jared W. Cook"
 timezone: "America/Los_Angeles"
 description: ClubPoker code documentation
 remote_theme: pmarsceill/just-the-docs
 ga_tracking: "G-C7PWLWSHB9"
 
-repo_url: "https://github.com/jcook3701/ClubPoker"
-repo_blob: "https://github.com/jcook3701/ClubPoker/blob/main"
-github_io_url: "https://jcook3701.github.io/ClubPoker"
-repository: "jcook3701/ClubPoker"
+repo_url: "https://github.com/cookscodeinc/ClubPoker"
+repo_blob: "https://github.com/cookscodeinc/ClubPoker/blob/main"
+github_io_url: "https://cookscodeinc.github.io/ClubPoker"
+repository: "cookscodeinc/ClubPoker"
+url: "https://cookscodeinc.github.io"
 
 # Specifies the site's subpath for correct URL generation
 baseurl: "/ClubPoker"
@@ -53,7 +54,7 @@ heading_anchors: true
 # Aux links for the upper right navigation
 aux_links:
   "ClubPoker on GitHub":
-    - "//github.com/jcook3701/ClubPoker"
+    - "//github.com/cookscodeinc/ClubPoker"
 
 # Makes Aux links open in a new tab. Default is false
 aux_links_new_tab: false
@@ -65,13 +66,13 @@ nav_enabled: true
 # External navigation links
 nav_external_links:
   - title: ClubPoker on GitHub
-    url: https://github.com/jcook3701/ClubPoker
+    url: https://github.com/cookscodeinc/ClubPoker
 
 # Back to top link
 back_to_top: true
 back_to_top_text: "Back to top"
 
-footer_content: 'Copyright &copy; 2017-2020 jcook3701. Distributed by an <a href="https://github.com/jcook3701/ClubPoker/blob/master/LICENSE">MIT license.</a> <a href=""></a>'
+footer_content: 'Copyright &copy; 2017-2020 jcook3701. Distributed by an <a href="https://github.com/cookscodeinc/ClubPoker/blob/main/LICENSE.md">GNU General Public License v3.0 or later.</a> <a href=""></a>'
 
 # Footer last edited timestamp
 last_edit_timestamp: true # show or hide edit time - page must have `last_modified_date` defined in the frontmatter
@@ -80,8 +81,8 @@ last_edit_time_format: "%b %e %Y at %I:%M %p" # uses ruby's time format: https:/
 # Footer "Edit this page on GitHub" link text
 gh_edit_link: true # show or hide edit this page link
 gh_edit_link_text: "Edit this page on GitHub"
-gh_edit_repository: "https://github.com/jcook3701/ClubPoker" # the github URL for your repo
-gh_edit_branch: "master" # the branch that your docs is served from
+gh_edit_repository: "https://github.com/cookscodeinc/ClubPoker" # the github URL for your repo
+gh_edit_branch: "main" # the branch that your docs is served from
 gh_edit_source: docs # the source that your files originate from
 gh_edit_view_mode: "tree" # "tree" or "edit" if you want the user to jump into the editor immediately
 
