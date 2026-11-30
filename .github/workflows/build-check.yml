@@ -51,6 +51,9 @@ jobs:
       - name: Test Authentication Storage
         run: make test-auth
 
+      - name: Test Chrome Store Release Safety
+        run: make test-release
+
       - name: Build Chrome Extension
         run: make npm-build npm-zip
 
