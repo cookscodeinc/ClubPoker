@@ -59,7 +59,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Verify static checks
-        run: make format-check lint-check spellcheck typing-check
+        run: make check
 
       - name: Build Chrome and Firefox archives
         run: |
