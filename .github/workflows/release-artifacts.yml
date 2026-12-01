@@ -25,6 +25,12 @@ on:
         description: "Existing package version, without the v prefix"
         required: true
         type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "Expected package version, or derive from the committed package"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -37,14 +43,21 @@ jobs:
   package:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
-      EXPECTED_VERSION: ${{ inputs.version }}
+      REQUESTED_VERSION: ${{ inputs.version }}
       STORYBOOK_DISABLE_TELEMETRY: "1"
     steps:
       - name: Checkout main snapshot
         uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
 
       - name: Set up Node.js
         uses: actions/setup-node@v6
@@ -53,7 +66,21 @@ jobs:
 
       - name: Validate release version
         run: |
-          node -e 'const p = require("./package.json"); const v = process.env.EXPECTED_VERSION; if (!/^\d+\.\d+\.\d+$/.test(v) || p.version !== v) process.exit(1)'
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          version = json.loads(Path("package.json").read_text())["version"]
+          requested = os.environ["REQUESTED_VERSION"]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+              raise SystemExit("Invalid stable version")
+          if requested and requested != version:
+              raise SystemExit("Requested version differs from committed package")
+          with open(os.environ["GITHUB_ENV"], "a") as stream:
+              stream.write(f"EXPECTED_VERSION={version}\n")
+          PYTHON
 
       - name: Install locked dependencies
         run: npm ci --legacy-peer-deps
@@ -65,48 +92,32 @@ jobs:
         run: |
           make npm-zip npm-zip-firefox
 
-      - name: Validate and checksum archives
+      - name: Seal complete package manifest
         run: |
-          python3 - <<'PYTHON'
-          import hashlib
-          import json
-          import os
-          import zipfile
-          from pathlib import Path
+          set -euo pipefail
+          release="$RUNNER_TEMP/release-artifacts"
+          mkdir -m 700 "$release"
+          for target in chrome firefox sources; do
+            cp ".output/clubpoker-$EXPECTED_VERSION-$target.zip" "$release/"
+          done
+          python3 scripts/release_plan.py --current-version "$EXPECTED_VERSION" \
+            --target "$GITHUB_SHA" --seal-dir "$release"
+          cd "$release"
+          sha256sum -c SHA256SUMS
+          sha256sum release.json
 
-          version = os.environ["EXPECTED_VERSION"]
-          out = Path(".output")
-          release = Path("release-artifacts")
-          release.mkdir()
-          checksums = []
-          for target in ("chrome", "firefox", "sources"):
-              archive = out / f"clubpoker-{version}-{target}.zip"
-              with zipfile.ZipFile(archive) as z:
-                  assert z.testzip() is None
-                  names = z.namelist()
-                  assert not any(n.startswith("/") or ".." in Path(n).parts for n in names)
-                  assert not any(
-                      any(x in n.split("/") for x in (".git", ".venv", "node_modules"))
-                      or any(x.startswith(".env") for x in n.split("/"))
-                      or n.lower().endswith((".pem", ".key", ".p12", ".pfx"))
-                      for n in names
-                  )
-                  if target != "sources":
-                      manifest = json.loads(z.read("manifest.json"))
-                      assert manifest["version"] == version
-                      if target == "chrome":
-                          assert manifest["manifest_version"] == 3
-                      else:
-                          assert manifest["browser_specific_settings"]["gecko"]["id"]
-              data = archive.read_bytes()
-              (release / archive.name).write_bytes(data)
-              checksums.append(f"{hashlib.sha256(data).hexdigest()}  {archive.name}")
-          (release / "SHA256SUMS").write_text("\n".join(checksums) + "\n")
-          PYTHON
+      - name: Preserve shared release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/release-artifacts/
+          if-no-files-found: error
 
-      - name: Preserve release candidates
+      # Existing manually dispatched Chrome Store artifact contract stays intact.
+      - name: Preserve manual browser candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
         uses: actions/upload-artifact@v4
         with:
           name: clubpoker-${{ inputs.version }}-${{ github.sha }}-release-candidates
-          path: release-artifacts/
+          path: ${{ runner.temp }}/release-artifacts/
           if-no-files-found: error

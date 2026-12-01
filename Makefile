@@ -116,8 +116,8 @@ security: npm-audit
 test-auth: ## Run mocked authentication storage regression tests.
 	$(AT)node --test tests/auth-storage.test.cjs
 
-test-release: ## Run offline Chrome Store release safety tests.
-	$(AT)PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_chrome_store_release.py
+test-release: ## Run offline shared release and Chrome Store safety tests.
+	$(AT)PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p "test_*release*.py"
 
 browser-install: ## Install the locked Playwright Chromium browser.
 	$(AT)$(NPM) exec --offline -- playwright install chromium

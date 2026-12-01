@@ -1,0 +1,21 @@
+{
+  "candidate_adapter": {
+    "kind": "wxt",
+    "package": "clubpoker",
+    "targets": ["chrome", "firefox", "sources"]
+  },
+  "required_pr_checks": [
+    "CLAAssistant",
+    "Build Check with WXT",
+    "Format Check with Prettier",
+    "Lint Check with ESLint",
+    "Spellcheck with Cspell"
+  ],
+  "required_push_workflows": [
+    ".github/workflows/build-check.yml",
+    ".github/workflows/format-check.yml",
+    ".github/workflows/lint-check.yml",
+    ".github/workflows/spellcheck.yml",
+    ".github/workflows/release-preparation.yml"
+  ]
+}
