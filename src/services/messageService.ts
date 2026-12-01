@@ -49,6 +49,7 @@ export const sendMessage = <T extends keyof MessageMap>(
     MessageTypes.LIST_CALENDARS,
     MessageTypes.FETCH_CALENDAR_EVENTS,
     MessageTypes.GET_CALENDAR_EVENTS,
+    MessageTypes.REFRESH_TOURNAMENTS,
   ];
   if (!calendarReads.includes(type)) return request;
 

@@ -18,22 +18,17 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { LOCAL_STORAGE_KEYS } from "@/config/chrome";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { onMessage } from "@/services/messageService";
-import { removeLocalStorageItem } from "@/services/storageService";
 
 /*
- * On page reload clear tournaments from Local Storage.
+ * Retain the last successful snapshot while a new lobby page loads.
  */
 const pageReloadListener = (): void => {
   const messageType = MessageTypes.PAGE_RELOADED;
 
   onMessage(messageType, async () => {
-    await removeLocalStorageItem(LOCAL_STORAGE_KEYS.tournaments);
-    await removeLocalStorageItem(LOCAL_STORAGE_KEYS.calendarEvents);
-
     const response: ResponseMap[typeof messageType] = {
       success: true,
     };

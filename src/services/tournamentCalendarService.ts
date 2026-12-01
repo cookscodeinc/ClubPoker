@@ -20,11 +20,9 @@
 
 import { MessageTypes } from "@/constants/messages";
 import { sendMessage } from "@/services/messageService";
-import { tournamentsToCalendarEvents } from "@/services/googleCalendarService";
-import { applyTournamentFilters } from "@/utils/filter/filterHelpers";
 import type { Tournaments } from "@types";
 
-/* Persist the latest tournament snapshot and its filtered calendar events. */
+/* Persist the latest tournament snapshot. Calendar candidates are derived on read. */
 export const refreshTournamentEvents = async (
   data: Tournaments
 ): Promise<void> => {
@@ -32,10 +30,4 @@ export const refreshTournamentEvents = async (
     tournamentData: data,
   });
   if (!saved.success) throw new Error("Unable to save tournament data");
-  const { filters } = await sendMessage(MessageTypes.GET_FILTERS);
-  const filtered = applyTournamentFilters(data, filters);
-  const events = await sendMessage(MessageTypes.SAVE_CALENDAR_EVENTS, {
-    calendarData: tournamentsToCalendarEvents(filtered),
-  });
-  if (!events.success) throw new Error("Unable to save calendar events");
 };

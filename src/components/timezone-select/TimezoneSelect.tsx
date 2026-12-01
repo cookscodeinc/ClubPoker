@@ -19,7 +19,14 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Autocomplete, TextField, Typography, Box } from "@mui/material";
+import {
+  Alert,
+  Autocomplete,
+  CircularProgress,
+  TextField,
+  Typography,
+  Box,
+} from "@mui/material";
 import styles from "./TimezoneSelect.module.scss";
 import type { Timezone } from "@types";
 import { sendMessage } from "@/services/messageService";
@@ -38,23 +45,30 @@ const TimezoneSelect: React.FC = () => {
     null
   );
 
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+
   // Load saved timezone on mount
   useEffect(() => {
+    let cancelled = false;
     const loadSavedTimezone = async () => {
-      const saved = await sendMessage(MessageTypes.GET_TIMEZONE);
-      if (saved) {
+      try {
+        const saved = await sendMessage(MessageTypes.GET_TIMEZONE);
         const match = timezoneOptions.find(
           (tz) => tz.value === saved.timezone.value
         );
-        if (match) {
-          setSelectedTimezone(match);
-        }
-      } else {
-        // fallback to default (America/Los_Angeles in this case, index 133)
-        setSelectedTimezone(timezoneOptions[133] ?? null);
+        if (!match) throw new Error("Unsupported saved timezone");
+        if (!cancelled) setSelectedTimezone(match);
+      } catch {
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
-    loadSavedTimezone();
+    void loadSavedTimezone();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleSelectChange = (
@@ -71,6 +85,14 @@ const TimezoneSelect: React.FC = () => {
       });
     }
   };
+
+  if (loading) return <CircularProgress />;
+  if (loadError)
+    return (
+      <Alert severity="error">
+        Unable to load timezone. Reopen this page to retry.
+      </Alert>
+    );
 
   return (
     <Box className={styles.timezoneSelect}>

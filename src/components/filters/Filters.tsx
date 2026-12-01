@@ -19,7 +19,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Box, Typography } from "@mui/material";
+import { Alert, Box, CircularProgress, Typography } from "@mui/material";
 import Filter from "@/components/filters/Filter/Filter";
 import { WptFilterMap } from "@/constants/filters";
 import type { FiltersState } from "@types";
@@ -30,18 +30,27 @@ import SaveButton from "@/components/buttons/SaveButton";
 
 const Filters: React.FC = () => {
   const [filterState, setFilterState] = useState<FiltersState>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     const loadFilters = async () => {
       try {
         const saved = await sendMessage(MessageTypes.GET_FILTERS);
-        setFilterState(saved.filters);
+        if (!cancelled) setFilterState(saved.filters);
       } catch (err) {
         console.error("Error loading filter state:", err);
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
 
-    loadFilters();
+    void loadFilters();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleFilterUpdate = async (
@@ -70,6 +79,14 @@ const Filters: React.FC = () => {
       console.warn("Unable to save tournament filters.");
     }
   };
+
+  if (loading) return <CircularProgress />;
+  if (loadError)
+    return (
+      <Alert severity="error">
+        Unable to load filters. Reopen this page to retry.
+      </Alert>
+    );
 
   return (
     <Box className={styles.filterContainer}>

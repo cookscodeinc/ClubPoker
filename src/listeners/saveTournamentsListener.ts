@@ -18,25 +18,20 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
-import { WarningCodeMap } from "@/constants/warnings";
 import { onMessage } from "@/services/messageService";
-import { setLocalStorageItem } from "@/services/storageService";
+import { saveTournamentSnapshot } from "@/services/tournamentCacheService";
 
 /*
  * Saves Tournaments object payload to chrome.local storage.
  */
 const saveTournamentsListener = (): void => {
   const messageType = MessageTypes.SAVE_TOURNAMENTS;
-  const _warningCode = WarningCodeMap.SAVE_TOURNAMENTS;
-  const storageKey = StorageMap.SAVE_TOURNAMENTS;
   onMessage(messageType, async (payload) => {
-    const newTournaments = payload.tournamentData;
-    await setLocalStorageItem(storageKey, newTournaments);
+    const success = await saveTournamentSnapshot(payload?.tournamentData);
     const response: ResponseMap[typeof messageType] = {
-      success: true,
+      success,
     };
     return response;
   });

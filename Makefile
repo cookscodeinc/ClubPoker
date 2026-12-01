@@ -31,7 +31,7 @@ endif
 .PHONY: npm-install npm-ci npm-outdated prettier-check prettier-fix \
     format-check format-fix lint-check lint-fix spellcheck tsc-check \
     typing-check npm-build npm-zip npm-build-firefox npm-zip-firefox storybook-dev storybook-build \
-    typedoc-build docs-build readme npm-audit security test-auth test-release test-storybook check help
+    typedoc-build docs-build readme npm-audit security test-auth test-release test-storybook test-browser browser-install check help
 
 # --------------------------------------------------
 # 🧬 Dependencies
@@ -118,6 +118,12 @@ test-auth: ## Run mocked authentication storage regression tests.
 
 test-release: ## Run offline Chrome Store release safety tests.
 	$(AT)PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p test_chrome_store_release.py
+
+browser-install: ## Install the locked Playwright Chromium browser.
+	$(AT)$(NPM) exec --offline -- playwright install chromium
+
+test-browser: npm-build ## Test the unpacked Chrome extension in an isolated browser.
+	$(AT)node --test tests/browser/extension.test.cjs
 
 test-storybook: ## Run Storybook component tests in a browser.
 	$(AT)$(NPM) run test-storybook

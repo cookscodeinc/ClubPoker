@@ -32,6 +32,7 @@ import { MessageTypes } from "@/constants/messages";
 export type ResponseMap = {
   /* event responses */
   [MessageTypes.PAGE_RELOADED]: { success: boolean };
+  [MessageTypes.REFRESH_TOURNAMENTS]: { success: boolean };
   [MessageTypes.SETTINGS_CHANGE]: { success: boolean };
   [MessageTypes.TIMEZONE_CHANGE]: { success: boolean };
   [MessageTypes.WARNING]: { success: boolean };
@@ -66,7 +67,6 @@ export type ResponseMap = {
     success: boolean;
     tournamentData: Tournaments | null;
   };
-  [MessageTypes.SAVE_CALENDAR_EVENTS]: { success: boolean };
   [MessageTypes.SAVE_TOURNAMENTS]: { success: boolean };
   /* Google Calendar API messages */
   [MessageTypes.LIST_CALENDARS]: { success: boolean; calendars: Calendar[] };

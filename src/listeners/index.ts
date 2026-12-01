@@ -24,9 +24,9 @@ import saveSettingsListener from "./saveSettingsListener";
 import saveTimezoneListener from "./saveTimezoneListener";
 import saveTournamentsListener from "./saveTournamentsListener";
 import pageReloadListener from "./pageReloadListener";
+import refreshTournamentsListener from "./refreshTournamentsListener";
 import getCalendarEventsListener from "./getCalendarEventsListener";
 import saveCalendarListener from "./saveCalendarListener";
-import saveCalendarEventsListener from "./saveCalendarEventsListener";
 import getSettingsListener from "./getSettingsListener";
 import getFiltersListener from "./getFiltersListener";
 import getTimezoneListener from "./getTimezoneListener";
@@ -56,6 +56,7 @@ export const registerBackgroundListeners = (): void => {
   console.log("register background Listeners");
   /* event listeners */
   pageReloadListener();
+  refreshTournamentsListener();
   errorListener();
   warningListener();
 
@@ -76,7 +77,6 @@ export const registerBackgroundListeners = (): void => {
   getCalendarEventsListener();
   getTournamentsListener();
   // setters
-  saveCalendarEventsListener();
   saveTournamentsListener();
 
   /* Google Calendar API listeners */

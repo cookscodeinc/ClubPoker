@@ -428,7 +428,9 @@ test("Missing cached calendar events return a response without self messaging", 
           handler = fn;
         },
       },
-      "@/services/storageService": { getLocalStorageItem: async () => null },
+      "@/services/tournamentCacheService": {
+        readTournamentCalendar: async () => null,
+      },
       "@/utils/messages/warnings": {
         reportWarning: () => {
           warnings++;
@@ -443,10 +445,9 @@ test("Missing cached calendar events return a response without self messaging", 
   assert.equal(warnings, 1);
 });
 
-test("Time zone and filter storage changes rebuild calendar candidates", async () => {
+test("Time zone changes update the lobby display without requiring a new collection", async () => {
   let changed;
   let updates = 0;
-  let refreshed = 0;
   const data = { tournaments: [{ id: "synthetic" }] };
   const listener = loadModule(
     "src/listeners/timezoneChangeListener.ts",
@@ -476,12 +477,6 @@ test("Time zone and filter storage changes rebuild calendar candidates", async (
           return value;
         },
       },
-      "@/services/tournamentCalendarService": {
-        refreshTournamentEvents: async (value) => {
-          assert.equal(value, data);
-          refreshed++;
-        },
-      },
       "@/utils/scrapers/getTournamentData": { default: () => data },
       "@/utils/messages/warnings": {
         reportWarning: () => assert.fail("Unexpected warning"),
@@ -497,50 +492,31 @@ test("Time zone and filter storage changes rebuild calendar candidates", async (
   await new Promise(setImmediate);
   changed({ filters: { newValue: {} } }, "sync");
   await new Promise(setImmediate);
-  assert.equal(updates, 2);
-  assert.equal(refreshed, 2);
+  assert.equal(updates, 1);
 });
 
-test("Calendar candidates are saved even when no time zone conversion is needed", async () => {
+test("Successful lobby collection persists the raw tournament snapshot", async () => {
   const data = { tournaments: [{ id: "synthetic" }] };
-  const filtered = { tournaments: [] };
   const calls = [];
-  const messages = {
-    SAVE_TOURNAMENTS: "SAVE_TOURNAMENTS",
-    GET_FILTERS: "GET_FILTERS",
-    SAVE_CALENDAR_EVENTS: "SAVE_CALENDAR_EVENTS",
-  };
   const service = loadModule(
     "src/services/tournamentCalendarService.ts",
     {},
     {
-      "@/constants/messages": { MessageTypes: messages },
+      "@/constants/messages": {
+        MessageTypes: { SAVE_TOURNAMENTS: "SAVE_TOURNAMENTS" },
+      },
       "@/services/messageService": {
         sendMessage: async (type, payload) => {
           calls.push([type, payload]);
-          return { success: true, filters: {} };
-        },
-      },
-      "@/utils/filter/filterHelpers": {
-        applyTournamentFilters: (value) => {
-          assert.equal(value, data);
-          return filtered;
-        },
-      },
-      "@/services/googleCalendarService": {
-        tournamentsToCalendarEvents: (value) => {
-          assert.equal(value, filtered);
-          return { calendarEvents: [] };
+          return { success: true };
         },
       },
     }
   );
   await service.refreshTournamentEvents(data);
-  assert.deepEqual(
-    calls.map(([type]) => type),
-    Object.values(messages)
-  );
-  assert.equal(calls[2][1].calendarData.calendarEvents.length, 0);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], "SAVE_TOURNAMENTS");
+  assert.equal(calls[0][1].tournamentData, data);
 });
 
 test("Changing display zone preserves the absolute tournament instant", () => {
@@ -613,9 +589,11 @@ test("Rendered tournament cells retain UTC times across observer refreshes", () 
   );
 });
 
-test("Actual filter and calendar conversion pipeline retains matching tournament times", async () => {
+function cacheHarness() {
   const config = {
     FILTER_KEYS: { gameFilter: "game_filter", buyInFilter: "buy_in_filter" },
+    LOCAL_STORAGE_KEYS: { tournaments: "tournament_snapshot_v2" },
+    SYNC_STORAGE_KEYS: { timezone: "timezone", filters: "filters" },
   };
   const { WptFilterMap } = loadModule(
     "src/constants/filters.ts",
@@ -633,112 +611,249 @@ test("Actual filter and calendar conversion pipeline retains matching tournament
     }
   );
   const converter = loadModule("src/services/googleCalendarService.ts", {});
+  let cached = null;
+  let writes = 0;
+  let failWrite = false;
+  const preferences = {
+    filters: filters.buildDefaultFilters(),
+    timezone: { value: "America/Los_Angeles" },
+  };
+  const imports = {
+    "@/config/chrome": config,
+    "@/services/storageService": {
+      getLocalStorageItem: async (key) => {
+        assert.equal(key, config.LOCAL_STORAGE_KEYS.tournaments);
+        return cached;
+      },
+      getSyncStorageItem: async (key) => preferences[key] ?? null,
+      setLocalStorageItem: async (key, value) => {
+        assert.equal(key, config.LOCAL_STORAGE_KEYS.tournaments);
+        if (failWrite) throw new Error("Synthetic storage failure");
+        cached = JSON.parse(JSON.stringify(value));
+        writes++;
+      },
+    },
+    "@/services/googleCalendarService": converter,
+    "@/utils/filter/filterHelpers": filters,
+  };
+  const load = () =>
+    loadModule("src/services/tournamentCacheService.ts", {}, imports);
   const start = "2026-11-30T23:00:00.000Z";
   const data = {
-    timeZone: { value: "America/Los_Angeles" },
-    timestamp: new Date(0),
+    timeZone: { value: "America/New_York" },
+    timestamp: "2026-11-30T22:00:00.000Z",
     tournaments: [
       {
         id: "1",
-        name: "Synthetic matching tournament",
+        name: "Matching tournament",
         start,
         game: "NL HOLDEM",
         buyin: "500 TP",
       },
       {
         id: "2",
-        name: "Synthetic excluded tournament",
+        name: "Excluded tournament",
         start,
         game: "PL OMAHA",
         buyin: "500 TP",
       },
+      {
+        id: "3",
+        name: "Past tournament",
+        start: "2026-11-30T20:00:00.000Z",
+        game: "NL HOLDEM",
+        buyin: "500 TP",
+      },
     ],
   };
-  let cached;
-  let filterState = filters.buildDefaultFilters();
-  const service = loadModule(
-    "src/services/tournamentCalendarService.ts",
-    {},
-    {
-      "@/constants/messages": {
-        MessageTypes: {
-          SAVE_TOURNAMENTS: "SAVE_TOURNAMENTS",
-          GET_FILTERS: "GET_FILTERS",
-          SAVE_CALENDAR_EVENTS: "SAVE_CALENDAR_EVENTS",
-        },
-      },
-      "@/services/messageService": {
-        sendMessage: async (type, payload) => {
-          if (type === "SAVE_CALENDAR_EVENTS") cached = payload.calendarData;
-          return { success: true, filters: filterState };
-        },
-      },
-      "@/utils/filter/filterHelpers": filters,
-      "@/services/googleCalendarService": converter,
-    }
-  );
-  await service.refreshTournamentEvents(data);
-  assert.equal(cached.calendarEvents.length, 1);
-  assert.equal(cached.calendarEvents[0].summary, data.tournaments[0].name);
-  assert.equal(cached.calendarEvents[0].start.dateTime, start);
-  assert.equal(cached.calendarEvents[0].start.timeZone, "America/Los_Angeles");
+  return {
+    load,
+    data,
+    preferences,
+    get cached() {
+      return cached;
+    },
+    get writes() {
+      return writes;
+    },
+    set failWrite(value) {
+      failWrite = value;
+    },
+  };
+}
+
+test("Persistent cache rebuilds calendar events with filters and timezone after worker restart", async () => {
+  const h = cacheHarness();
+  const now = Date.parse("2026-11-30T22:30:00.000Z");
+  assert.equal(await h.load().readTournamentCalendar(now), null);
+  assert.equal(await h.load().saveTournamentSnapshot(h.data), true);
+  const restarted = h.load();
+  let result = await restarted.readTournamentCalendar(now);
+  assert.equal(result.calendarEvents.length, 1);
+  assert.equal(result.calendarEvents[0].summary, "Matching tournament");
   assert.equal(
-    cached.calendarEvents[0].end.dateTime,
+    result.calendarEvents[0].start.dateTime,
+    h.data.tournaments[0].start
+  );
+  assert.equal(result.calendarEvents[0].start.timeZone, "America/Los_Angeles");
+  assert.equal(
+    result.calendarEvents[0].end.dateTime,
     "2026-12-01T00:00:00.000Z"
   );
-  filterState.game_filter["PL OMAHA"] = true;
-  await service.refreshTournamentEvents(data);
-  assert.equal(cached.calendarEvents.length, 2);
-  filterState.buy_in_filter["500 TP"] = false;
-  await service.refreshTournamentEvents(data);
-  assert.equal(cached.calendarEvents.length, 0);
+  assert.equal(result.timestamp, h.data.timestamp);
+  h.preferences.filters.game_filter["PL OMAHA"] = true;
+  h.preferences.timezone = { value: "America/New_York" };
+  result = await restarted.readTournamentCalendar(now);
+  assert.equal(result.calendarEvents.length, 2);
+  assert.equal(result.calendarEvents[0].start.timeZone, "America/New_York");
+  assert.equal(
+    result.calendarEvents[0].start.dateTime,
+    h.data.tournaments[0].start
+  );
+  h.preferences.filters.buy_in_filter["500 TP"] = false;
+  assert.equal(
+    (await restarted.readTournamentCalendar(now)).calendarEvents.length,
+    0
+  );
+  assert.equal(h.writes, 1);
 });
 
-test("Identical calendar candidates do not trigger a cache write for timestamp changes", async () => {
+test("Empty invalid and older collections cannot overwrite last good cache", async () => {
+  const h = cacheHarness();
+  const cache = h.load();
+  assert.equal(await cache.saveTournamentSnapshot(h.data), true);
+  const expected = h.cached;
+  for (const invalid of [
+    null,
+    { ...h.data, tournaments: [] },
+    { ...h.data, timestamp: "invalid" },
+    { ...h.data, tournaments: [null] },
+    {
+      ...h.data,
+      tournaments: [{ ...h.data.tournaments[0], start: "invalid" }],
+    },
+    { ...h.data, timestamp: "2026-11-30T21:00:00.000Z" },
+  ])
+    assert.equal(await cache.saveTournamentSnapshot(invalid), false);
+  assert.equal(h.cached, expected);
+  assert.equal(h.writes, 1);
+});
+
+test("Failed cache write retains previous collection and allows later successful refresh", async () => {
+  const h = cacheHarness();
+  const cache = h.load();
+  await cache.saveTournamentSnapshot(h.data);
+  h.failWrite = true;
+  const newer = { ...h.data, timestamp: "2026-11-30T22:05:00.000Z" };
+  await assert.rejects(
+    cache.saveTournamentSnapshot(newer),
+    /Synthetic storage failure/
+  );
+  assert.equal(h.cached.timestamp, h.data.timestamp);
+  h.failWrite = false;
+  assert.equal(await cache.saveTournamentSnapshot(newer), true);
+  assert.equal(h.cached.timestamp, newer.timestamp);
+});
+
+test("Identical collection does not rewrite cache within a minute", async () => {
+  const h = cacheHarness();
+  const cache = h.load();
+  await cache.saveTournamentSnapshot(h.data);
+  await cache.saveTournamentSnapshot({
+    ...h.data,
+    timestamp: "2026-11-30T22:00:30.000Z",
+  });
+  assert.equal(h.writes, 1);
+  await cache.saveTournamentSnapshot({
+    ...h.data,
+    timestamp: "2026-11-30T22:01:01.000Z",
+  });
+  assert.equal(h.writes, 2);
+});
+
+test("Concurrent older snapshot cannot replace newer successful collection", async () => {
+  const h = cacheHarness();
+  const cache = h.load();
+  const newest = { ...h.data, timestamp: "2026-11-30T22:05:00.000Z" };
+  const results = await Promise.all([
+    cache.saveTournamentSnapshot(newest),
+    cache.saveTournamentSnapshot(h.data),
+  ]);
+  assert.deepEqual(results, [true, false]);
+  assert.equal(h.cached.timestamp, newest.timestamp);
+});
+
+test("Page reload acknowledges without deleting last good collection", async () => {
   let handler;
-  let writes = 0;
-  let cached = { calendarEvents: [{ summary: "Synthetic" }], timestamp: "old" };
   const listener = loadModule(
-    "src/listeners/saveCalendarEventsListener.ts",
+    "src/listeners/pageReloadListener.ts",
     {},
     {
-      "@/constants/chromeStorage": {
-        StorageMap: { SAVE_CALENDAR_EVENTS: "calendar_events" },
-      },
       "@/constants/messages": {
-        MessageTypes: { SAVE_CALENDAR_EVENTS: "SAVE_CALENDAR_EVENTS" },
-      },
-      "@/constants/warnings": {
-        WarningCodeMap: { SAVE_CALENDAR_EVENTS: "empty" },
+        MessageTypes: { PAGE_RELOADED: "PAGE_RELOADED" },
       },
       "@/services/messageService": {
         onMessage: (_, fn) => {
           handler = fn;
         },
       },
-      "@/services/storageService": {
-        getLocalStorageItem: async () => cached,
-        setLocalStorageItem: async (_, value) => {
-          cached = value;
-          writes++;
+    }
+  );
+  listener.default();
+  assert.equal((await handler()).success, true);
+});
+
+test("Refresh opens only the configured lobby in an inactive tab and reports failure", async () => {
+  let handler;
+  const calls = [];
+  let fail = false;
+  const listener = loadModule(
+    "src/listeners/refreshTournamentsListener.ts",
+    {
+      chrome: {
+        tabs: {
+          create: async (options) => {
+            calls.push(options);
+            if (fail) throw Error("Synthetic failure");
+          },
         },
       },
-      "@/utils/messages/warnings": {
-        reportWarning: () => assert.fail("Unexpected warning"),
+    },
+    {
+      "@/config/chrome": { CLUB_WPT_URL: "https://lobby.clubwpt.com/" },
+      "@/constants/messages": {
+        MessageTypes: { REFRESH_TOURNAMENTS: "REFRESH_TOURNAMENTS" },
+      },
+      "@/services/messageService": {
+        onMessage: (_, fn) => {
+          handler = fn;
+        },
       },
     }
   );
   listener.default();
-  assert.equal(
-    (await handler({ calendarData: { ...cached, timestamp: "new" } })).success,
-    true
+  assert.equal(calls.length, 0);
+  assert.equal((await handler()).success, true);
+  assert.equal(calls[0].url, "https://lobby.clubwpt.com/");
+  assert.equal(calls[0].active, false);
+  fail = true;
+  assert.equal((await handler()).success, false);
+});
+
+test("Only calendar-relevant schedule changes trigger a calendar refresh", () => {
+  const { tournamentScheduleKey } = loadModule(
+    "src/utils/tournamentUtils.ts",
+    {}
   );
-  assert.equal(writes, 0);
-  assert.equal(
-    (await handler({ calendarData: { calendarEvents: [], timestamp: "new" } }))
-      .success,
-    true
-  );
-  assert.equal(writes, 1);
-  assert.equal(cached.calendarEvents.length, 0);
+  const { data } = cacheHarness();
+  const changed = {
+    ...data,
+    timestamp: "2026-11-30T22:10:00.000Z",
+    tournaments: data.tournaments
+      .map((t) => ({ ...t, enrolled: 42, status: "Updated" }))
+      .reverse(),
+  };
+  assert.equal(tournamentScheduleKey(data), tournamentScheduleKey(changed));
+  changed.tournaments[0].start = "2026-12-01T00:00:00.000Z";
+  assert.notEqual(tournamentScheduleKey(data), tournamentScheduleKey(changed));
 });

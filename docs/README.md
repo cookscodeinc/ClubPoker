@@ -36,9 +36,9 @@ Navigate to the Chrome Web Store and [download](https://chromewebstore.google.co
 
 ## Usage
 
-1. Navigate to the [ClubWPT](https://lobby.clubwpt.com/) lobby website.
-2. Click on the extension icon to open the popup.
-3. Click the "Scrape Tournaments" button.
+1. Open ClubPoker and select the calendar page.
+2. Click **Refresh Tournaments** to open the [ClubWPT](https://lobby.clubwpt.com/) lobby in a background tab. Sign in there if necessary.
+3. Once the lobby collects tournaments, the cached schedule remains available even after closing the lobby or restarting the browser.
 4. Select **Connect to Google Calendar** if authorization is required, then choose a calendar.
 5. Review the tournament events and use the calendar update button to add them.
 
@@ -54,7 +54,7 @@ Use Node.js 24 and the committed npm lockfile.
 
 ```shell
 make npm-ci
-make format-check lint-check spellcheck typing-check test-auth
+make check
 make npm-build npm-zip storybook-build docs-build
 ```
 
@@ -75,7 +75,28 @@ from `main` with the existing package version. It validates and preserves
 Chrome, Firefox and source ZIP files with SHA256 checksums. It does not create
 a GitHub release, change the version or submit to either browser store.
 
-Use `make npm-audit` to inspect dependency advisories; the audit intentionally returns a failure when findings remain. Browser interaction tests still require a working Vitest/Storybook browser environment.
+Use `make npm-audit` to inspect dependency advisories; the audit intentionally returns a failure when findings remain.
+
+### Automated browser regression tests
+
+The required WXT build check runs Playwright against the actual unpacked
+Chromium extension. Browser tests use a disposable profile, synthetic ClubWPT
+pages and mocked Google authorization and Calendar responses. No personal
+account, credentials, paid service or live Calendar writes are needed.
+
+```shell
+make npm-ci
+make browser-install
+make test-browser
+```
+
+Linux development machines must have the Chromium system libraries installed;
+CI installs these using Playwright's `install --with-deps chromium` command.
+The browser tests build the extension, verify collection, filtering, calendar
+event creation and duplicate detection, and check persistence across refresh
+failures and browser restarts. Live ClubWPT layout changes and real OAuth
+consent are external integration risks not covered by synthetic tests.
+Storybook component tests are available separately with `make test-storybook`.
 
 ### Pre-commit commands
 
