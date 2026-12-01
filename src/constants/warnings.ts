@@ -41,7 +41,6 @@ export const WarningCodeMap = {
   /* chrome.local storage messages */
   [MessageTypes.GET_CALENDAR_EVENTS]: WarningCode.emptyLocalStorage,
   [MessageTypes.GET_TOURNAMENTS]: WarningCode.emptyLocalStorage,
-  [MessageTypes.SAVE_CALENDAR_EVENTS]: WarningCode.emptyLocalStorage,
   [MessageTypes.SAVE_TOURNAMENTS]: WarningCode.emptyLocalStorage,
   /* Google Calendar API messages */
   [MessageTypes.LIST_CALENDARS]: WarningCode.googleCalendar,

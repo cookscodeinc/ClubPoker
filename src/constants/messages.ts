@@ -35,6 +35,7 @@ import type {
 export const MessageTypes = {
   /* event messages */
   PAGE_RELOADED: "PAGE_RELOADED",
+  REFRESH_TOURNAMENTS: "REFRESH_TOURNAMENTS",
   SETTINGS_CHANGE: "SETTINGS_CHANGE",
   TIMEZONE_CHANGE: "TIMEZONE_CHANGE",
   ERROR: "ERROR",
@@ -51,7 +52,6 @@ export const MessageTypes = {
   /* chrome.local storage messages */
   GET_CALENDAR_EVENTS: "GET_CALENDAR_EVENTS",
   GET_TOURNAMENTS: "GET_TOURNAMENTS",
-  SAVE_CALENDAR_EVENTS: "SAVE_CALENDAR_EVENTS",
   SAVE_TOURNAMENTS: "SAVE_TOURNAMENTS",
   /* Google Calendar API messages */
   LIST_CALENDARS: "LIST_CALENDARS",
@@ -67,6 +67,7 @@ export type MessageTypes = (typeof MessageTypes)[keyof typeof MessageTypes];
 export type MessageMap = {
   /* event messages */
   [MessageTypes.PAGE_RELOADED]: null;
+  [MessageTypes.REFRESH_TOURNAMENTS]: null;
   [MessageTypes.SETTINGS_CHANGE]: null;
   [MessageTypes.TIMEZONE_CHANGE]: null;
   [MessageTypes.ERROR]: { error: ErrorMessage };
@@ -83,7 +84,6 @@ export type MessageMap = {
   /* chrome.local storage messages */
   [MessageTypes.GET_CALENDAR_EVENTS]: null;
   [MessageTypes.GET_TOURNAMENTS]: null;
-  [MessageTypes.SAVE_CALENDAR_EVENTS]: { calendarData: CalendarEvents };
   [MessageTypes.SAVE_TOURNAMENTS]: { tournamentData: Tournaments };
   /* Google Calendar API messages */
   [MessageTypes.LIST_CALENDARS]: { interactive: boolean };

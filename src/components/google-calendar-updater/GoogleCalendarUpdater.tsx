@@ -48,15 +48,38 @@ const GoogleCalendarUpdater: React.FC = () => {
     calendarError,
     connectCalendar,
     events,
+    lastCollected,
+    refreshTournaments,
+    refreshNotice,
+    refreshLoading,
     eventsLoading,
     eventsError,
     handleCreateEvents,
   } = useGoogleCalendar();
 
+  const refreshControls = (
+    <Box>
+      <Typography variant="caption" display="block">
+        {lastCollected
+          ? `Last collected: ${new Date(lastCollected).toLocaleString()}`
+          : "No tournament collection yet."}
+      </Typography>
+      <Button
+        variant="outlined"
+        onClick={refreshTournaments}
+        disabled={refreshLoading}
+      >
+        Refresh Tournaments
+      </Button>
+      {refreshNotice && <Alert severity="info">{refreshNotice}</Alert>}
+    </Box>
+  );
+
   if (calendarLoading || eventsLoading) return <CircularProgress />;
   if (calendarError || eventsError)
     return (
       <Box className={styles.googleCalendarUpdator}>
+        {refreshControls}
         <Alert severity="info">{calendarError || eventsError}</Alert>
         <Button variant="contained" onClick={connectCalendar}>
           Connect to Google Calendar
@@ -102,6 +125,7 @@ const GoogleCalendarUpdater: React.FC = () => {
         )}
         fullWidth
       />
+      {refreshControls}
       <Toolbar>
         <Typography variant="subtitle2" noWrap>
           {"Poker Tournaments:"}
@@ -110,8 +134,9 @@ const GoogleCalendarUpdater: React.FC = () => {
       </Toolbar>
       {events.length === 0 && (
         <Alert severity="info">
-          No new matching tournaments. Open the ClubWPT tournament lobby and
-          check your filters, or select a calendar without existing events.
+          {lastCollected
+            ? "No new matching upcoming tournaments. Check filters, existing calendar events, or refresh the collection."
+            : "Refresh tournaments to collect a schedule from the ClubWPT lobby."}
         </Alert>
       )}
       <List className={styles.events}>

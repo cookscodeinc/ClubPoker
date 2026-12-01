@@ -18,13 +18,11 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import { StorageMap } from "@/constants/chromeStorage";
 import { MessageTypes } from "@/constants/messages";
 import type { ResponseMap } from "@/constants/responses";
 import { WarningCodeMap } from "@/constants/warnings";
 import { onMessage } from "@/services/messageService";
-import { getLocalStorageItem } from "@/services/storageService";
-import type { CalendarEvents } from "@types";
+import { readTournamentCalendar } from "@/services/tournamentCacheService";
 import { reportWarning } from "@/utils/messages/warnings";
 
 /*
@@ -33,9 +31,8 @@ import { reportWarning } from "@/utils/messages/warnings";
 const getCalendarEventsListener = (): void => {
   const messageType = MessageTypes.GET_CALENDAR_EVENTS;
   const warningCode = WarningCodeMap.GET_CALENDAR_EVENTS;
-  const storageKey = StorageMap.GET_CALENDAR_EVENTS;
   onMessage(messageType, async () => {
-    const events = await getLocalStorageItem<CalendarEvents>(storageKey);
+    const events = await readTournamentCalendar();
     if (!events) {
       reportWarning(warningCode, messageType);
     }

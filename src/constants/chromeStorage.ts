@@ -37,8 +37,6 @@ export const StorageMap = {
   [MessageTypes.SAVE_SETTINGS]: SYNC_STORAGE_KEYS.settings,
   [MessageTypes.SAVE_TIMEZONE]: SYNC_STORAGE_KEYS.timezone,
   /* chrome.local storage messages */
-  [MessageTypes.GET_CALENDAR_EVENTS]: LOCAL_STORAGE_KEYS.calendarEvents,
   [MessageTypes.GET_TOURNAMENTS]: LOCAL_STORAGE_KEYS.tournaments,
-  [MessageTypes.SAVE_CALENDAR_EVENTS]: LOCAL_STORAGE_KEYS.calendarEvents,
   [MessageTypes.SAVE_TOURNAMENTS]: LOCAL_STORAGE_KEYS.tournaments,
 } as const;

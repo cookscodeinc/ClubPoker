@@ -18,7 +18,7 @@
  * along with this program.  If not, see <www.gnu.org>.
  */
 
-import type { Tournament } from "@types";
+import type { Tournament, Tournaments } from "@types";
 
 export const extractTournamentData = (row: Element): Tournament => {
   console.log("ExtractTournamentData");
@@ -57,3 +57,13 @@ export const scrapeTournaments = (): Tournament[] => {
         tournament.enrolled
     );
 };
+
+/* Calendar-relevant fields only; enrollment changes do not change reminders. */
+export const tournamentScheduleKey = (
+  snapshot: Tournaments | null | undefined
+): string =>
+  JSON.stringify(
+    snapshot?.tournaments
+      .map(({ id, name, start, game, buyin }) => [id, name, start, game, buyin])
+      .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))) ?? []
+  );

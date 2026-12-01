@@ -41,10 +41,14 @@ export const sendMessage = async (
       // Return empty to simulate a clean calendar we can add to
       return { success: true, calendarData: { calendarEvents: [] } };
 
+    case MessageTypes.REFRESH_TOURNAMENTS:
+      return { success: true };
+
     case MessageTypes.GET_CALENDAR_EVENTS:
       // These are the "Poker Tournaments" that appear in your list
       return {
         calendarData: {
+          timestamp: new Date().toISOString(),
           calendarEvents: [
             createMockCalendarEvent({
               id: "evt-1",

@@ -28,8 +28,9 @@ import React, {
 import type { ReactNode } from "react";
 import type { Calendar, CalendarEvent, CalendarEvents } from "@types";
 import { sendMessage } from "@/services/messageService";
-import { LOCAL_STORAGE_KEYS } from "@/config/chrome";
+import { LOCAL_STORAGE_KEYS, SYNC_STORAGE_KEYS } from "@/config/chrome";
 import { MessageTypes } from "@/constants/messages";
+import { tournamentScheduleKey } from "@/utils/tournamentUtils";
 import { normalizeDateTime } from "@/utils/time/timeHelpers";
 
 interface CalendarContextValue {
@@ -40,6 +41,10 @@ interface CalendarContextValue {
   calendarError: string | null;
   connectCalendar: () => void;
   events: CalendarEvent[];
+  lastCollected: string | null;
+  refreshTournaments: () => void;
+  refreshNotice: string | null;
+  refreshLoading: boolean;
   setEvents: (events: CalendarEvent[]) => void;
   setEventsRefresh: (refresh: boolean) => void;
   eventsLoading: boolean;
@@ -64,6 +69,9 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [eventsRefresh, setEventsRefresh] = useState(false);
   const [cacheRevision, setCacheRevision] = useState(0);
+  const [lastCollected, setLastCollected] = useState<string | null>(null);
+  const [refreshNotice, setRefreshNotice] = useState<string | null>(null);
+  const [refreshLoading, setRefreshLoading] = useState(false);
   const [eventsLoading, setEventLoading] = useState(false);
   const [eventsWriting, setEventsWriting] = useState(false);
   const [eventsError, setEventError] = useState<string | null>(null);
@@ -122,13 +130,69 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
       changes: Record<string, chrome.storage.StorageChange>,
       area: string
     ) => {
-      if (area === "local" && changes[LOCAL_STORAGE_KEYS.calendarEvents]) {
+      const snapshot = changes[LOCAL_STORAGE_KEYS.tournaments];
+      if (area === "local" && snapshot) {
+        const date = new Date(snapshot.newValue?.timestamp);
+        setLastCollected(
+          Number.isFinite(date.getTime()) ? date.toISOString() : null
+        );
+        setRefreshNotice(null);
+        if (
+          tournamentScheduleKey(snapshot.oldValue) !==
+          tournamentScheduleKey(snapshot.newValue)
+        ) {
+          setCacheRevision((revision) => revision + 1);
+        }
+      } else if (
+        area === "sync" &&
+        (changes[SYNC_STORAGE_KEYS.filters] ||
+          changes[SYNC_STORAGE_KEYS.timezone])
+      ) {
         setCacheRevision((revision) => revision + 1);
       }
     };
     chrome.storage.onChanged.addListener(onChanged);
     return () => chrome.storage.onChanged.removeListener(onChanged);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void sendMessage(MessageTypes.GET_CALENDAR_EVENTS)
+      .then((response) => {
+        const timestamp = response.calendarData?.timestamp;
+        const date = timestamp ? new Date(timestamp) : null;
+        if (!cancelled)
+          setLastCollected(
+            date && Number.isFinite(date.getTime()) ? date.toISOString() : null
+          );
+      })
+      .catch(() => {
+        if (!cancelled) setLastCollected(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cacheRevision]);
+
+  const refreshTournaments = async () => {
+    if (refreshLoading) return;
+    setRefreshLoading(true);
+    setRefreshNotice("Opening the lobby in a background tab…");
+    try {
+      const result = await sendMessage(MessageTypes.REFRESH_TOURNAMENTS);
+      setRefreshNotice(
+        result.success
+          ? "Lobby opened in a background tab. Sign in there if required. The cached list updates when tournaments load."
+          : "Unable to open the lobby. Your last collection is retained."
+      );
+    } catch {
+      setRefreshNotice(
+        "Unable to open the lobby. Your last collection is retained."
+      );
+    } finally {
+      setRefreshLoading(false);
+    }
+  };
 
   // Fetch events whenever selected calendar or tournament cache changes
   useEffect(() => {
@@ -196,7 +260,9 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
 
     const newEvents: CalendarEvents = {
       calendar: selectedCalendar,
-      calendarEvents: events,
+      calendarEvents: events.filter(
+        (event) => Date.parse(event.start.dateTime ?? "") > Date.now()
+      ),
       timestamp: new Date(),
     };
 
@@ -238,6 +304,10 @@ export const CalendarProvider: React.FC<{ children: ReactNode }> = ({
         calendarError,
         connectCalendar,
         events,
+        lastCollected,
+        refreshTournaments,
+        refreshNotice,
+        refreshLoading,
         setEvents,
         setEventsRefresh,
         eventsLoading: eventsLoading || eventsWriting,
