@@ -74,6 +74,8 @@ async function launch(profile, lobbyHtml) {
     // Fail closed if an extension-created tab starts navigating before Playwright attaches.
     proxy: { server: "http://127.0.0.1:9" },
     viewport: { width: 320, height: 435 },
+    locale: "en-US",
+    timezoneId: "UTC",
     timeout: TIMEOUT,
   });
   // All page requests to public sites are intercepted, not sent to ClubWPT.
@@ -104,6 +106,21 @@ async function workerFor(context) {
     globalThis.testEvents = [];
     globalThis.testRequests = [];
     globalThis.testOpenedTabs = [];
+    // Reproduce a slow asynchronous preference load, as seen on CI runners.
+    const getSync = chrome.storage.sync.get.bind(chrome.storage.sync);
+    chrome.storage.sync.get = (keys, callback) => {
+      if (
+        typeof callback === "function" &&
+        (keys === "timezone" || keys === "filters")
+      ) {
+        return getSync(keys, (result) =>
+          setTimeout(() => callback(result), 250)
+        );
+      }
+      return typeof callback === "function"
+        ? getSync(keys, callback)
+        : getSync(keys);
+    };
     const createTab = chrome.tabs.create.bind(chrome.tabs);
     chrome.tabs.create = async (options) => {
       globalThis.testOpenedTabs.push(options);
@@ -229,6 +246,10 @@ test(
     );
     await popup.getByRole("button", { name: "timezone", exact: true }).click();
     const timezone = popup.getByRole("combobox", { name: "Timezone" });
+    await eventually(
+      async () => (await timezone.inputValue()) === "America/New York",
+      "Saved timezone did not initialize"
+    );
     await timezone.fill("America/Los Angeles");
     await popup
       .getByRole("option", { name: "America/Los Angeles", exact: true })
