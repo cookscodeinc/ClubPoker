@@ -57,6 +57,14 @@ jobs:
       - name: Build Chrome Extension
         run: make npm-build npm-zip
 
+      - name: Install Playwright Chromium
+        timeout-minutes: 10
+        run: npm exec --offline -- playwright install --with-deps chromium
+
+      - name: Test Chrome Extension in Chromium
+        timeout-minutes: 5
+        run: make test-browser
+
       - name: Build Firefox Extension
         run: make npm-build-firefox npm-zip-firefox
 

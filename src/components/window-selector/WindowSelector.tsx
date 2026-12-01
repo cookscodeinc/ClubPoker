@@ -54,7 +54,9 @@ const WindowSelector: React.FC<WindowSelectorProps> = ({
   };
 
   return (
-    <Box>
+    <Box
+      sx={{ minHeight: 0, flex: 1, display: "flex", flexDirection: "column" }}
+    >
       <ToggleButtonGroup
         className={styles.windowSelector}
         value={selectedWindow}
@@ -63,6 +65,7 @@ const WindowSelector: React.FC<WindowSelectorProps> = ({
         fullWidth
         sx={{
           mt: 1, // adds spacing above the buttons
+          flexShrink: 0,
         }}
       >
         <ToggleButton value="timezone" aria-label="timezone">
@@ -75,7 +78,9 @@ const WindowSelector: React.FC<WindowSelectorProps> = ({
           <CalendarMonthIcon />
         </ToggleButton>
       </ToggleButtonGroup>
-      {COMPONENTS[selectedWindow] ?? null}
+      <Box sx={{ minHeight: 0, overflowY: "auto", flex: 1 }}>
+        {COMPONENTS[selectedWindow] ?? null}
+      </Box>
     </Box>
   );
 };

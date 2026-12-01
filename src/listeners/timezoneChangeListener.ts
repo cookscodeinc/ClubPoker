@@ -23,7 +23,6 @@ import { DEFAULT_TIMEZONE } from "@/constants/timezone";
 import { MessageTypes } from "@/constants/messages";
 import { WarningCodeMap } from "@/constants/warnings";
 import { clubwptDomUpdater } from "@/content/dom/TournamentDataUpdater";
-import { refreshTournamentEvents } from "@/services/tournamentCalendarService";
 import getTournamentsFromDom from "@/utils/scrapers/getTournamentData";
 import { reportWarning } from "@/utils/messages/warnings";
 
@@ -39,14 +38,10 @@ const timezoneChangeListener = (): void => {
       reportWarning(warningCode, messageType);
       return;
     }
-    await refreshTournamentEvents(await clubwptDomUpdater(tournaments));
+    await clubwptDomUpdater(tournaments);
   };
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (
-      areaName === "sync" &&
-      (changes[SYNC_STORAGE_KEYS.timezone] ||
-        changes[SYNC_STORAGE_KEYS.filters])
-    ) {
+    if (areaName === "sync" && changes[SYNC_STORAGE_KEYS.timezone]) {
       void update().catch(() => {
         reportWarning(warningCode, messageType);
       });

@@ -14,8 +14,12 @@ It is not affiliated with ClubWPT or Google.
 
 ClubPoker reads tournament information on the ClubWPT website to display
 tournament details, filter tournaments and convert times to the selected time
-zone. Tournament data and proposed calendar events are saved in local extension
-storage.
+zone. The last successful tournament collection is retained in local extension
+storage so it can be used when the lobby is closed. Proposed calendar events
+are derived from that collection and current preferences. The Refresh
+Tournaments button opens the ClubWPT lobby in an inactive browser tab using
+your existing browser session; if sign-in is needed, you must sign in there.
+ClubPoker does not automate sign-in or gameplay.
 
 ## Optional Google Calendar integration
 
@@ -43,7 +47,8 @@ Limited Use requirements.
 Time zone, filters, settings and the selected calendar identifier and title
 may be stored using Chrome synchronized storage. Chrome may synchronize
 these values through the browser account depending on synchronization
-settings. Tournament and proposed event data use local browser storage.
+settings. Tournament snapshots use local browser storage; proposed events are generated
+from the local snapshot.
 Calendar events created in Google Calendar remain in your Google account.
 
 ## Control and deletion

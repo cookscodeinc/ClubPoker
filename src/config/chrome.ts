@@ -46,13 +46,11 @@ export type SyncStorageKeys =
 /*
  * Individual local storage keys
  */
-const TOURNAMENTS = "tournaments";
-const CALENDAR_EVENTS = "calendar_events";
+const TOURNAMENTS = "tournament_snapshot_v2";
 
 /* Local Storage Keys */
 export const LOCAL_STORAGE_KEYS = {
   tournaments: TOURNAMENTS,
-  calendarEvents: CALENDAR_EVENTS,
 } as const;
 
 export type LOCAL_STORAGE_KEYS =
