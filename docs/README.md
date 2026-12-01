@@ -70,10 +70,22 @@ The Firefox ZIP and source ZIP are generated in `.output/`. Firefox packaging
 is supported; Google Calendar authentication and store consent requirements
 still require validation before publication.
 
-The **Browser Release Artifacts** GitHub Actions workflow can be dispatched
-from `main` with the existing package version. It validates and preserves
-Chrome, Firefox and source ZIP files with SHA256 checksums. It does not create
-a GitHub release, change the version or submit to either browser store.
+The **Release Preparation** GitHub Actions workflow automatically packages
+the exact `main` commit using the existing Browser Release Artifacts build.
+It seals Chrome, Firefox and source ZIP files in the shared release manifest
+with SHA-256 checksums. The manual **Browser Release Artifacts** workflow
+retains the existing store artifact name and requires the current package
+version. Both workflows are read-only and share one build implementation.
+
+Package identity and versions are checked against the committed release
+policy, package metadata, lockfile and source manifest. The production
+candidate is named `release-candidate-COMMIT`. Review its `release.json`
+checksum before any future GitHub Release approval.
+
+The existing submitted Chrome 1.0.1 archive remains immutable; a new
+candidate is not permission to replace or resubmit that version. GitHub
+Release dispatch, automatic version preparation and store activation
+remain separate pending reconciliation. Firefox publication remains on hold.
 
 Use `make npm-audit` to inspect dependency advisories; the audit intentionally returns a failure when findings remain.
 
