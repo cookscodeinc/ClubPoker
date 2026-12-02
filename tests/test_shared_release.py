@@ -3,6 +3,7 @@
 """Offline shared package validation; never contact a store or registry."""
 
 import json
+import stat
 import subprocess
 import sys
 import tempfile
@@ -116,6 +117,39 @@ class SharedReleaseTests(unittest.TestCase):
             archive.writestr("other.txt", "changed")
         with self.assertRaisesRegex(ValueError, "manifest differs"):
             publisher.verify_candidate(self.out, self.head, VERSION, digest, ADAPTER)
+
+
+class SourceArchiveSafetyTests(unittest.TestCase):
+    """Retain shared source archive safety without changing the WXT adapter."""
+
+    def test_internal_link_and_external_escape(self):
+        entries = {"README.md": "100644", "nested/readme": "120000"}
+        planner.safe_source_link("nested/readme", "../README.md", entries)
+        with self.assertRaisesRegex(ValueError, "Unsafe release symlink"):
+            planner.safe_source_link("nested/readme", "../../outside", entries)
+
+    def test_directory_link_requires_regular_subtree(self):
+        entries = {
+            "shared/docs/readme": "100644",
+            "template/shared": "120000",
+        }
+        planner.safe_source_link("template/shared", "../shared", entries)
+        entries["shared/docs/link"] = "120000"
+        with self.assertRaisesRegex(ValueError, "Unsafe release symlink"):
+            planner.safe_source_link("template/shared", "../shared", entries)
+
+    def test_verify_archive_rejects_escaping_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "source-v1.0.1.zip"
+            head = "a" * 40
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.comment = head.encode("ascii")
+                link = zipfile.ZipInfo("template/link")
+                link.create_system = 3
+                link.external_attr = (stat.S_IFLNK | 0o777) << 16
+                archive.writestr(link, "../../outside")
+            with self.assertRaisesRegex(ValueError, "Unsafe release symlink"):
+                planner.verify_candidate_archive(path, head, VERSION, {"kind": "source"})
 
 
 if __name__ == "__main__":
