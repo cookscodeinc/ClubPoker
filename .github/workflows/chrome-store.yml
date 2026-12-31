@@ -1,0 +1,129 @@
+---
+name: Chrome Web Store
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Read status or submit an approved archive for staged review"
+        type: choice
+        default: status
+        options:
+          - status
+          - stage
+      version:
+        description: "Approved archive version (stage only)"
+        type: string
+      artifact_run:
+        description: "Successful Browser Release Artifacts run ID (stage only)"
+        type: string
+      archive_sha256:
+        description: "Approved Chrome ZIP SHA-256 (stage only)"
+        type: string
+      confirmation:
+        description: "Type STAGE FOR REVIEW to authorize upload and staged submission"
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: clubpoker-chrome-store
+  cancel-in-progress: false
+jobs:
+  status:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'status'
+    runs-on: ubuntu-latest
+    environment: chrome-store
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.CHROME_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore.readonly
+          access_token_lifetime: 300s
+      - name: Verify existing extension status
+        env:
+          STORE_TOKEN: ${{ steps.auth.outputs.access_token }}
+          PUBLISHER_ID: "71661c36-0d90-4b95-a26f-b3161ce0101b"
+          ITEM_ID: "bnnhlonpnkdahlgdihflafccalglcgej"
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import urllib.request
+
+          publisher = os.environ["PUBLISHER_ID"]
+          item = os.environ["ITEM_ID"]
+          name = f"publishers/{publisher}/items/{item}"
+          request = urllib.request.Request(
+              f"https://chromewebstore.googleapis.com/v2/{name}:fetchStatus",
+              headers={"Authorization": "Bearer " + os.environ["STORE_TOKEN"]},
+          )
+
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = urllib.request.build_opener(NoRedirect)
+          with opener.open(request, timeout=30) as response:
+              data = json.load(response)
+          if data.get("name") != name or data.get("itemId") != item:
+              raise SystemExit("Chrome Web Store item identity mismatch.")
+          if data.get("takenDown") or data.get("warned"):
+              raise SystemExit("Store policy warning: inspect the developer dashboard.")
+          status = data.get("publishedItemRevisionStatus", {})
+          submitted = data.get("submittedItemRevisionStatus", {})
+          print(json.dumps({
+              "published": status,
+              "submitted": submitted,
+              "lastAsyncUploadState": data.get("lastAsyncUploadState"),
+          }, indent=2))
+          PYTHON
+
+  stage:
+    if: github.ref == 'refs/heads/main' && inputs.operation == 'stage'
+    runs-on: ubuntu-latest
+    environment: chrome-store
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      EXPECTED_VERSION: ${{ inputs.version }}
+      ARTIFACT_RUN: ${{ inputs.artifact_run }}
+      ARCHIVE_SHA256: ${{ inputs.archive_sha256 }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+      EXPECTED_COMMIT: ${{ github.sha }}
+    steps:
+      - name: Checkout exact reviewed main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test release safety
+        run: make test-release
+      - name: Verify approved artifact provenance and package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/chrome_store_release.py prepare
+      - name: Authenticate for staged submission
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.CHROME_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          export_environment_variables: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 300s
+      - name: Upload and submit for staged review
+        env:
+          STORE_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python3 scripts/chrome_store_release.py stage

@@ -1,0 +1,124 @@
+# release-artifacts.yml for ClubPoker Chrome Extension
+#
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026, Jared Cook
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <www.gnu.org>.
+---
+name: Browser Release Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Existing package version, without the v prefix"
+        required: true
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        description: "Expected package version, or derive from the committed package"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clubpoker-release-artifacts
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REQUESTED_VERSION: ${{ inputs.version }}
+      STORYBOOK_DISABLE_TELEMETRY: "1"
+    steps:
+      - name: Checkout main snapshot
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          submodules: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+
+      - name: Validate release version
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          version = json.loads(Path("package.json").read_text())["version"]
+          requested = os.environ["REQUESTED_VERSION"]
+          if not re.fullmatch(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", version):
+              raise SystemExit("Invalid stable version")
+          if requested and requested != version:
+              raise SystemExit("Requested version differs from committed package")
+          with open(os.environ["GITHUB_ENV"], "a") as stream:
+              stream.write(f"EXPECTED_VERSION={version}\n")
+          PYTHON
+
+      - name: Install locked dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Verify static checks
+        run: make check
+
+      - name: Build Chrome and Firefox archives
+        run: |
+          make npm-zip npm-zip-firefox
+
+      - name: Seal complete package manifest
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/release-artifacts"
+          mkdir -m 700 "$release"
+          for target in chrome firefox sources; do
+            cp ".output/clubpoker-$EXPECTED_VERSION-$target.zip" "$release/"
+          done
+          python3 scripts/release_plan.py --current-version "$EXPECTED_VERSION" \
+            --target "$GITHUB_SHA" --seal-dir "$release"
+          cd "$release"
+          sha256sum -c SHA256SUMS
+          sha256sum release.json
+
+      - name: Preserve shared release candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/release-artifacts/
+          if-no-files-found: error
+
+      # Existing manually dispatched Chrome Store artifact contract stays intact.
+      - name: Preserve manual browser candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: clubpoker-${{ inputs.version }}-${{ github.sha }}-release-candidates
+          path: ${{ runner.temp }}/release-artifacts/
+          if-no-files-found: error
